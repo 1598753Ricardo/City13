@@ -1,0 +1,8 @@
+# Deliver source through Git, keep local archives out of the repository.
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+__pycache__/
