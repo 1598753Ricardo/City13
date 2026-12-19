@@ -1,0 +1,177 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第十三号城市 · 河湾区</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1420px;padding:2vw;background:#f5f2e9;color:#203d39;font:15px/1.6 "Microsoft YaHei",sans-serif}header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}h1,h2,p{margin:0}h1{font-size:23px;letter-spacing:2px}h1 b{background:#214940;color:#ffe591;padding:8px;font:900 19px monospace;margin-right:12px}button,select{font:inherit;background:#fffdf5;color:inherit;border:1px solid #c2c9ba;padding:7px 12px;border-radius:7px;cursor:pointer}button:hover,button.on,.primary{background:#17483f;color:white}button:disabled{opacity:.45;cursor:default}small,.sub{color:#50675f;font-size:13px}main{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(315px,1fr);gap:18px}section,aside{background:#fffcf4;border:1px solid #d5d6c7;border-radius:14px;overflow:hidden}canvas{display:block;width:100%;cursor:pointer;image-rendering:pixelated}.bar{padding:12px 16px;justify-content:space-between}aside{padding:19px;display:flex;flex-direction:column;gap:12px}h2{font-size:18px}#who{font-size:19px;font-weight:bold;max-width:100%}#stats{padding:12px;background:#e8efdf;border-radius:8px}#log{overflow:auto;height:clamp(225px,23vw,400px);font-size:14px}article{padding:9px 0;border-top:1px solid #dedfd3}time{color:#876235;font:bold 13px monospace;display:block}#now{font:bold 20px monospace}footer{margin-top:16px}#result{margin:0 16px 14px;max-height:280px;overflow:auto}#result:empty{display:none}summary{cursor:pointer;font-weight:bold}#status{margin-left:auto}#log:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #d1792b} @media(max-width:920px){main{grid-template-columns:1fr}aside{padding:14px}#log{height:255px}body{padding:12px}nav{gap:5px}button,select{padding:6px 9px}}
+</style>
+<header><h1><b>C13</b>第十三号城市</h1><nav><strong id="now"></strong><button id="pause">暂停</button><span id="speed"></span><button id="hour">+1 小时</button></nav></header>
+<main><section><div class="row bar"><strong>河湾区　·　20 位居民</strong><small id="light"></small></div><canvas id="map" width="800" height="570" aria-label="街区地图，可用居民名单选择跟随对象"></canvas>
+<div class="row bar"><small>点击小人或从名单跟随　◆ 黄色标记为当前居民</small><label>咖啡馆打烊 <select id="closeAt"></select></label></div></section>
+<aside><div class="row"><h2>跟随</h2><select id="who" aria-label="居民名单"></select></div><div id="stats"></div><div class="row"><h2>生活手记</h2><small>最近 80 条</small></div><div id="log" tabindex="0"></div></aside></main>
+<footer><section><div class="row bar"><h2>时间实验</h2><button id="save">标记此刻</button><button id="back">回到标记</button><label>对照打烊时间 <select id="alt"></select></label><button id="compare" class="primary">对比未来 24 小时</button><small id="mark"></small></div><div id="result"></div></section>
+<div class="row bar"><label>离开后 <select id="away"><option value="0">暂停</option><option value="1" selected>慢速 · 现实 1 小时过 15 分钟</option><option value="4">同步现实时间</option></select></label><small>最多补算 7 个城内日 · 手动暂停优先</small><button id="reset">重开城市</button><small id="status"></small></div></footer>
+<script>
+const $=id=>document.getElementById(id), copy=structuredClone
+const names='沈青 苏禾 周宁 许舟 陈远 唐果 温言 郑林 林夏 吴桐 何川 罗森 林晴 方圆 叶岚 李航 张悦 赵琪 高明 阿敏'.split(' ')
+const buildings=['榆树里','朝阳医院','北岸书社','松果公寓','晨光咖啡','海风工坊','市政厅','夜灯便利店','青石巷','河湾邮局','花园小筑','南街小院']
+const jobs=[9,2,5,6,1,1],homes=[0,3,8,10,11],roles=['邮差','编辑','技师','文员','药师','护士']
+const clock=t=>String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),stamp=t=>'第'+(1+Math.floor(t/1440))+'天 '+clock(t)
+function create(){
+ let w={t:420,seed:1313,close:20,p:[]}
+ for(let i=0;i<20;i++){
+ w.seed=w.seed*16807%2147483647
+ let job=i===19?5:i%5,home=homes[(i*3+Math.floor(i/5))%5],start=480+(i*35%300)
+ w.p.push({i,job,home,at:home,start,end:start+510,cash:3+w.seed%60,hunger:10+i%9,known:null,log:[],trip:null,action:'起床',reserve:24+w.seed%16})
+ }
+ advance(w,570);return w
+}
+function note(w,p,msg){p.log.unshift({t:w.t,msg});p.log.length=Math.min(80,p.log.length)}
+function door(k){return [104+198*(k%4),158+177*Math.floor(k/4)]}
+function go(w,p,k,why){
+ let [x,y]=door(p.at),[u,v]=door(k),lane=x+(u<x?-98:u>x?98:x>600?-98:98)
+ let path=y===v?[[x,y],[u,v]]:[[x,y],[lane,y],[lane,v],[u,v]]
+ let length=path.slice(1).reduce((n,b,i)=>n+Math.hypot(b[0]-path[i][0],b[1]-path[i][1]),0)
+ p.trip={k,path,length,begin:w.t,finish:w.t+5*Math.ceil(length/145)}
+ p.action='前往'+buildings[k];note(w,p,why+'，'+p.action+'。')
+}
+function decide(w,p){
+ let m=w.t%1440
+ if(p.trip){
+ if(w.t<p.trip.finish)return
+ p.at=p.trip.k;p.trip=null
+ if(p.done&&(p.at===4||p.at===7)){
+ let cafe=p.at===4
+ if(cafe){p.known=w.close;p.seen=w.t;if(m>=w.close*60||m<420){note(w,p,'咖啡馆已打烊，记下门牌上的营业时间 07:00–'+w.close+':00。');go(w,p,7,'改去买便宜的饭团');return}}
+ let cost=cafe?18:8;p.cash-=cost;p.hunger=0;p.action='吃晚餐';note(w,p,'在'+buildings[p.at]+'吃晚餐，花了 '+cost+' 元，余额 '+p.cash+' 元。');p.rest=w.t+25;return
+ }
+ if(p.at===p.home){p.action=m>=1410||m<360?'睡觉':'在家休息';note(w,p,'到家了。');return}
+ p.action='等待开班';note(w,p,'到达'+buildings[p.at]+'。')
+ }
+ if(m===420){w.seed=w.seed*16807%2147483647;p.end=p.start+480+15*(w.seed%5);p.action='准备上班';p.hunger=12;note(w,p,'收到今日排班，预计 '+clock(p.end)+' 下班。');p.paid=false;p.done=false}
+ if(m===p.start-40)go(w,p,jobs[p.job],'今天 '+clock(p.start)+' 开班')
+ if(m===p.start)p.action='上班';if(m===p.start+200){p.hunger=10;note(w,p,'吃完单位午餐，饥饿感缓解。')}
+ if(m===p.end){
+ p.cash+=40;p.paid=true;p.action='下班休息';note(w,p,'下班领到 40 元，余额 '+p.cash+' 元。')
+ }
+ if(p.paid&&!p.done&&p.hunger>=60){
+ p.done=true
+ if(p.cash-18<p.reserve)go(w,p,7,'要留下 '+p.reserve+' 元，咖啡馆晚餐要 18 元')
+ else if(p.known!==null&&w.t-p.seen<2880&&m>=60*p.known)go(w,p,7,'记得咖啡馆 '+p.known+':00 关门，直接去买饭团')
+ else go(w,p,4,'饿了，预算够吃 18 元的套餐')
+ }
+ if(w.t===p.rest)go(w,p,p.home,'吃饱了')
+ if(m===1410&&p.at===p.home&&!p.trip)p.action='睡觉'
+ if(m===360){let rent=Math.min(p.cash,27);p.cash-=rent;note(w,p,'支付住宿费 '+rent+' 元，剩余 '+p.cash+' 元。')}
+}
+function advance(w,minutes){
+ for(let j=0;j<minutes;j+=5){w.t+=5;for(let p of w.p){
+ if(w.t%10===0&&p.action!=='睡觉')p.hunger=Math.min(100,p.hunger+2)
+ decide(w,p)
+ }}
+ return w
+}
+const canvas=$('map'),ctx=canvas.getContext('2d'),colors=['#be5944','#397b80','#51719e','#986291','#bd8240']
+function rect(x,y,a,b,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),a,b)}
+function label(x,y,s,c,size=14){ctx.fillStyle=c;ctx.font='bold '+size+'px Microsoft YaHei';ctx.textAlign='center';ctx.fillText(s,x,y)}
+function tree(x,y){
+ rect(x-2,y-8,5,13,'#825335');rect(x-12,y-22,24,17,'#366b50');rect(x-8,y-30,16,24,'#49865d');rect(x-7,y-29,10,8,'#86af62')
+}
+function town(){
+ rect(0,0,800,570,'#83928e')
+ for(let k=0;k<12;k++){
+ let [x,y]=door(k),c=colors[k%5],h=homes.includes(k)?53:65
+ rect(x-84,y-145,168,125,'#e3d6ac');rect(x-80,y-141,160,114,'#a4c781')
+ rect(x-13,y-94,26,74,'#ead6a7')
+ for(let i=-80;i<100;i+=32)rect(x+i,y,17,3,'#f6e6b9')
+ rect(x-45,y-36-h,108,h+8,'#799c66');rect(x-52,y-41-h,104,h,'#ffe0a4')
+ rect(x-52,y-50,104,9,'#c49169')
+ for(let j of [-39,19]){
+ rect(x+j,y-34-h,21,22,'#486566');rect(x+j+3,y-31-h,6,15,'#a8d6d4');rect(x+j+12,y-31-h,6,15,'#ffe295')}
+ rect(x-10,y-69,20,28,'#694c3c');rect(x+3,y-56,4,4,'#ffe198')
+ rect(x-60,y-46-h,120,7,'#613f36')
+ for(let j=0;j<5;j++)rect(x-59+j*5,y-52-h-j*5,118-j*10,6,c)
+ rect(x-37,y-71-h,74,3,'#ffe2ae')
+ if(k===1){rect(x-3,y-95,6,20,'#e55340');rect(x-10,y-88,20,6,'#e55340')}
+ tree(x-68,y-41);tree(x+69,y-87)
+ }
+ rect(0,540,800,30,'#53a6b3');for(let i=0;i<34;i++)rect(i*29,545+(i*17%21),16,3,'#94d4ce')
+ let hr=w.t%1440/60,night=hr<6||hr>=19
+ rect(0,0,800,570,night?'#19255788':hr>=17?'#f8833c27':'#fffbd508')
+ for(let k=0;k<12;k++){
+ let [x,y]=door(k)
+ if(night){rect(x-36,y-83,12,9,'#ffde83');rect(x+23,y-83,12,9,'#ffde83')}
+ rect(x-47,y-43,94,21,k===4?'#883e30':'#244d44');label(x,y-27,buildings[k],'#fffceb')
+ }
+}
+let spots=[]
+function draw(f=0){
+ town();spots=[]
+ for(let p of [...w.p.filter(p=>p.i!==id),w.p[id]]){
+ let [x,y]=door(p.at),r=p.trip
+ if(r){
+ let d=r.length*Math.min(1,(w.t+5*f-r.begin)/(r.finish-r.begin))
+ for(let [u,v] of r.path.slice(1)){let len=Math.hypot(u-x,v-y);if(d<=len){x+=(u-x)*d/len;y+=(v-y)*d/len;break}d-=len;x=u;y=v}
+ x+=p.i%3*4;y+=p.i%4*4
+ }else{x+=(Math.floor(p.i/5)-1.5)*29+(p.i%5-2)*10;y+=p.i%5*4}
+ spots.push({x,y,i:p.i})
+ if(p.i===id){rect(x-11,y-19,22,28,'#ffdc58');let a=Math.max(39,Math.min(761,x));rect(a-34,y-78,68,24,'#ffdc58');label(a,y-61,'◆ '+names[id],'#293730')}
+ rect(x-6,y-11,12,16,'#202e37');rect(x-5,y-9,10,10,colors[p.i%5]);rect(x-6,y-19,12,10,'#482f2d');rect(x-5,y-15,10,7,'#ffd3a2');rect(x+2,y-14,2,2,'#322427')
+ }
+}
+const key='river13.v1'
+let w=create(),id=0,paused=false,speed=1,mark=copy(w),away=1,elapsed=0,prev=performance.now()
+try{
+ let a=JSON.parse(localStorage.getItem(key))
+ if(a){({w,id,paused,speed,mark,away}=a)
+ if(!paused)advance(w,Math.min(10080,5*Math.floor((Date.now()-a.time)*away/1200000)))}
+}catch(e){$('status').textContent='无法读取存档'}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify({w,id,paused,speed,mark,away,time:Date.now()}));$('status').textContent='✓ 已在本机保存'}catch(e){$('status').textContent='存档失败，请允许本地存储'}
+}
+for(let i=16;i<=24;i++)for(let k of ['closeAt','alt'])$(k).add(new Option(i+':00',i))
+$('alt').value=16;$('away').value=away
+names.forEach((n,i)=>$('who').add(new Option(n+' · '+roles[w.p[i].job],i)))
+for(let v of [1,5,20]){
+ let b=document.createElement('button');b.textContent=v+'×';b.onclick=()=>{speed=v;paused=false;update()};$('speed').append(b)
+}
+function update(){
+ let p=w.p[id],h=w.t%1440/60
+ $('who').value=id;$('closeAt').value=w.close;$('pause').textContent=paused?'继续':'暂停'
+ for(let b of $('speed').children)b.className=parseInt(b.textContent)===speed&&!paused?'on':''
+ $('light').textContent=(h<6||h>=19?'夜晚':h>=17?'黄昏':'白天')+'　·　晨光咖啡 07:00–'+w.close+':00'
+ $('now').textContent=stamp(w.t)
+ $('stats').innerHTML='<b>'+p.action+'</b>　'+(p.trip?'预计 '+clock(p.trip.finish)+' 到达':buildings[p.at])+'<br>排班 '+clock(p.start)+' – '+clock(p.end)+'<br>余额 ¥'+p.cash+'　饥饿 '+p.hunger+'/100<br><small>记忆 · '+(p.known===null?'还未确认咖啡馆打烊时间':'上次看到 '+p.known+':00 打烊')+'</small>'
+ let html=p.log.map(e=>'<article><time>'+stamp(e.t)+'</time>'+e.msg+'</article>').join('')
+ if($('log').innerHTML!==html)$('log').innerHTML=html
+ $('mark').textContent='起点 '+stamp(mark.t)+' · '+mark.close+':00 打烊'
+ draw();persist()
+}
+function select(i){id=i;$('log').scrollTop=0;update()}
+$('who').onchange=e=>select(+e.target.value)
+canvas.onclick=e=>{let a=canvas.getBoundingClientRect(),x=(e.clientX-a.left)*800/a.width,y=(e.clientY-a.top)*570/a.height
+ let dist=p=>Math.hypot(p.x-x,p.y-7-y),p=spots.sort((a,b)=>dist(a)-dist(b))[0];if(dist(p)<24)select(p.i)}
+$('pause').onclick=()=>{paused=!paused;update()}
+$('hour').onclick=()=>{advance(w,60);elapsed=0;update()}
+$('away').onchange=e=>{away=+e.target.value;persist()}
+$('closeAt').onchange=e=>{w.close=+e.target.value;update()}
+$('save').onclick=()=>{mark=copy(w);$('result').replaceChildren();update()}
+$('back').onclick=()=>{w=copy(mark);paused=true;elapsed=0;update()}
+$('reset').onclick=()=>{if(confirm('用初始城市替换当前进度和时间标记？')){w=create();mark=copy(w);paused=true;elapsed=0;$('result').replaceChildren();select(0)}}
+function run(close){let world=copy(mark);world.close=close;return advance(world,1440)}
+$('compare').onclick=()=>{
+ paused=true;update()
+ let a=run(mark.close),b=run(+$('alt').value),rows=[]
+ for(let p of a.p){
+ let q=b.p[p.i],events=x=>x.log.filter(e=>e.t>mark.t).reverse(),l=events(p),r=events(q),i=l.findIndex((e,j)=>JSON.stringify(e)!==JSON.stringify(r[j]))
+ if(i<0&&l.length===r.length)continue
+ let narr=(arr,c)=>'<p><b>'+c+':00 打烊</b>　'+arr.slice(Math.max(0,i-1),i+4).map(e=>clock(e.t)+' '+e.msg).join(' → ')+'</p>'
+ rows.push('<details '+(p.i===id?'open':'')+'><summary>'+names[p.i]+'　余额 ¥'+p.cash+' / ¥'+q.cash+'</summary>'+narr(l,a.close)+narr(r,b.close)+'</details>')
+ }
+ $('result').innerHTML='<b>从标记出发 · '+rows.length+' 人的记录不同</b>　点击名字看首次变化附近的记录。当前城市已暂停，进度保留。'+rows.join('')
+}
+function loop(t){
+ if(!paused){elapsed+=Math.min(200,t-prev)*speed
+ if(elapsed>=1000){advance(w,5*Math.floor(elapsed/1000));elapsed%=1000;update()}
+ else draw(elapsed/1000)}
+ prev=t;requestAnimationFrame(loop)
+}
+window.addEventListener('pagehide',persist);update();requestAnimationFrame(loop)
+</script></html>
