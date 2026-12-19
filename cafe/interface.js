@@ -1,6 +1,7 @@
 (function(game) {
   'use strict'
   const icons={
+    scales:'M12 3v17M7 21h10M3 7l9-2 9 2M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M1 15q4 5 8 0m6 0q4 5 8 0',
     hall:'M2 8l10-5 10 5H2zm1 13h18M5 18h14M6 11v5m6-5v5m6-5v5',
     sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19 M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0',
     moon:'M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12Z',

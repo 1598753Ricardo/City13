@@ -42,6 +42,8 @@
     $('headline').textContent=w.story.notes.at(-1).title
     $('council').classList.toggle('pending',!!w.civic.session)
     $('council').title=w.civic.session?'正在审议 · '+game.issues[w.civic.session.kind].title:'下次议事 · '+stamp(w.civic.next)
+    $('court').classList.toggle('pending',!!w.bench.live)
+    $('court').title=w.bench.live?'等待审理 · '+people[w.bench.live.worker].name:'巡回法庭'
     if(ui.indoor)ui.showShop()
     ui.renderPanel(reset)
     ui.map.draw()
@@ -79,7 +81,7 @@
   }
   function advance(minutes,manual=false){
     const n=ui.w.story.notes.length
-    const before=ui.w.civic.session,previous=ui.w.civic.past.at(0)
+    const before=ui.w.civic.session,previous=ui.w.civic.past.at(0),lawsuit=ui.w.bench.live
     if(manual)hold()
     game.advance(ui.w,minutes)
     ui.scene=-1
@@ -89,6 +91,7 @@
     }
     if(!modal.open&&ui.w.civic.session!==before&&ui.w.civic.session)toast('议事厅收到新提案 · '+game.issues[ui.w.civic.session.kind].title)
     if(!modal.open&&previous!==ui.w.civic.past.at(0))toast('居民已完成投票，去议事厅查看结果。')
+    if(!modal.open&&!lawsuit&&ui.w.bench.live)toast('巡回法庭收到新申请，明晚六点前可接手。')
   }
   function restore(){
     hold();changeView(false)
@@ -126,6 +129,29 @@
       case 'polish':ui.polish();return
       case 'finance':ui.finance();return
       case 'council':ui.council();return
+      case 'court':ui.court();return
+      case 'verdict':ui.court(n);return
+      case 'obtain':
+        if(game.submit(w,value)){persist();ui.court(-1,true)}
+        return
+      case 'judge':{
+        const chosen=$('award').value
+        const error=game.judge(w,chosen===''?null:+chosen)
+        if(error){$('feedback').textContent=error;return}
+        persist();render();ui.court(0);ui.sound.bell(392)
+        return
+      }
+      case 'delegate':{
+        if(!w.bench.live||!confirm('将全城时间推进至审理期限，由代理审理员核对并结案吗？'))return
+        advance(w.bench.live.until-w.t,true)
+        persist();render();ui.court(0);return
+      }
+      case 'docket':{
+        const t=game.at(n,21)
+        if(t<=w.t||t-w.t>7*1440||!confirm('前进到'+stamp(t)+'？沿途的咖啡馆、表决和其他事项会自行发展。'))return
+        advance(t-w.t,true)
+        changeView(false);persist();render(true);ui.court();return
+      }
       case 'past':ui.council(n);return
       case 'seat':ui.seat(n);return
       case 'proposal':
@@ -214,6 +240,7 @@
         for(const key of Object.keys(game.policyFields)){
           if(game.changePolicy(w,key,+$('p-'+key).value))changed=true
         }
+        if(game.setRate(w,+$('p-rate').value))changed=true
         toast(changed?'新规则已记入城市动态。':'规则没有变化。')
         break
       }
@@ -235,7 +262,7 @@
         b.active=dest;restore();toast('已进入'+slotNames[dest]+'，原时间线已保留。');break
       }
       case 'reset':
-        if(!confirm('重新开始将清空河湾区 0.2 全部时间线和标记。确认清空并新建吗？'))return
+        if(!confirm('重新开始将清空本版本的全部时间线和标记。确认清空并新建吗？'))return
         ui.book=game.newBook();ui.warning='';restore();toast('新城市已就绪。');break
       default:return
     }

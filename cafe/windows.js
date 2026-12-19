@@ -7,6 +7,7 @@
     return `<label>${label}<select id="${id}">${options(values,selected)}</select></label>`
   }
   function choices(key){
+    if(key==='rate')return game.rates.map(v=>[v,v+' 元'])
     return policyFields[key].map(v=>[v,v+unit(key)])
   }
   function roster(){
@@ -31,8 +32,10 @@
       <hr><h3>调整${slotNames[ui.book.active]}规则</h3>
       <p class="fine">仅修改当前所在的时间线。切换前可以先在时间实验里试算。</p>
       <div class="controls pad">${Object.keys(policyFields).map(key=>field('p-'+key,policyLabel[key],choices(key),w.policy[key])).join('')}
+      ${field('p-rate','每刻延时津贴',choices('rate'),w.bench.rate)}
       ${button('apply','应用规则','','primary')}</div>
       <p class="fine">房租每天 06:00 收取，不够时欠款顺延。晚餐套餐原价 18 元，由有限的市政余额逐笔补贴，余额不足时按原价出售。便利店饭团 8 元。</p>
+      <p class="fine">用工公约自第 ${w.bench.start} 天起施行。每刻为 15 分钟，津贴只计超过 8 小时的部分，变更从下一个适用工作日生效。</p>
       <h3>从一份晚饭到一份工作</h3>
       <div class="paper pad"><p>${ui.whoLink(HELPER)} 今晚${p.shift?'有 '+d.shift+' 小时的班，工资 '+cash(p.pay):'没有排班'}。${d.day===1?'第一天先排满六小时。':'昨天咖啡馆卖出 '+w.days.at(-2).meals+' 份晚餐。'}</p>
       <p>咖啡馆看前一天的销量排班。满 7 份排 6 小时，3 至 6 份排 3 小时，少于 3 份停班。每小时 7 元。</p></div>
@@ -69,7 +72,8 @@
       <div><h3>改一条规则</h3><p>在城市账本里调整房租、套餐补贴与打烊时间。营业额变化会影响温言的晚班。想保留当前结果，可以到时间实验建立分支。</p></div>
       <div><h3>时间与按键</h3><p>正常速度约每两秒过五分钟。空格暂停或继续，H 前进一小时，C 进出咖啡馆，Esc 关闭窗口。打开对话框期间暂停计时，关闭后恢复。</p></div>
       <div><h3>听市民表决</h3><p>第四天起，点议事厅查看谁递了提案。19:30 居民自己投票，点头像听他们解释。打开时间实验能比较不同政策带来的长期影响。</p></div>
-      <small>20 位居民 · 本地规则模拟 · 无网络请求 · 河湾区 0.3</small>
+      <div><h3>核对延时津贴</h3><p>第五天起，法庭定期受理分账核对申请。调取考勤和两笔流水，再按事发当天的公约签发裁决。</p></div>
+      <small>20 位居民 · 本地规则模拟 · 河湾区 0.4</small>
       <div class="row">${button('enter','去看第一张欠条','','primary')+button('roster','选一位居民')}</div>
       </div>`)
   }
@@ -89,7 +93,7 @@
   function simulate(){
     const k=$('rule').value,to=+$('value').value,days=+$('length').value
     const start=$('from').value==='mark'?ui.slot.mark:ui.w
-    const labels={...policyLabel,memory:'第一张欠条'}
+    const labels={...policyLabel,memory:'第一张欠条',rate:'延时津贴'}
     if(k==='memory'&&start.t>=game.at(2,9,5)){
       ui.proposal=null
       paint($('report'),'<p class="note">这笔决定已经发生。请选择第二天 09:05 之前的标记。</p>')
@@ -98,7 +102,7 @@
     const base=game.experiment(start,1440*days),alt=game.experiment(start,1440*days,k,to)
     const a=base.world,b=alt.world
     const diffRows=people.map(({i})=>diff(base,alt,i)).filter(Boolean)
-    const condition=w=>k==='memory'?(w.story.hideNote?'没想起':'记得'):w.policy[k]+unit(k)
+    const condition=w=>k==='memory'?(w.story.hideNote?'没想起':'记得'):k==='rate'?w.bench.rate+' 元':w.policy[k]+unit(k)
     const sum=(x,key)=>x.days.filter(d=>d.day>=day(start.t)).reduce((n,d)=>n+d[key],0)-today(start)[key]
     const row=(label,x,y)=>`<tr><td>${label}</td><td>${x}</td><td>${y}</td></tr>`
     const values=[
@@ -106,6 +110,7 @@
       row('套餐份数',sum(a,'meals'),sum(b,'meals')),
       row('咖啡馆收款',cash(sum(a,'cafe')),cash(sum(b,'cafe'))),
       row('市政补贴',cash(sum(a,'subsidy')),cash(sum(b,'subsidy'))),
+      row('工资与津贴',cash(sum(a,'wages')),cash(sum(b,'wages'))),
       row('议事拨款',cash(sum(a,'civicCost')),cash(sum(b,'civicCost'))),
       row('剩余金库',cash(a.treasury),cash(b.treasury)),
       row('最新表决',ballot(a),ballot(b)),
@@ -137,7 +142,7 @@
         ${field('length','推演时长',[[1,'24 小时'],[3,'3 天'],[7,'7 天']],1)}
       </div>
       <div class="controls pad">
-        ${field('rule','只改变一项',Object.entries({...policyLabel,memory:'第一张欠条的记忆'}),'close')}
+        ${field('rule','只改变一项',Object.entries({...policyLabel,memory:'第一张欠条的记忆',rate:'延时津贴'}),'close')}
         ${field('value','新条件',choices('close'),16)}
         ${button('simulate','对照推演','','primary')}
       </div>
@@ -151,6 +156,7 @@
         const memory=$('rule').value==='memory'
         $('value').innerHTML=options(memory?[[1,'没想起'],[0,'记得']]:choices($('rule').value),-1)
         if(memory&&$('length').value==='1')$('length').value='3'
+        if($('rule').value==='rate')$('length').value='7'
       }
       ui.proposal=null;paint($('report'),'')
     }

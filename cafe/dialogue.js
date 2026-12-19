@@ -3,6 +3,7 @@
   'use strict'
   const {people,places,C,L,A,HELPER,SHOP,day,stamp,clock}=g
   const topics=[
+    ['hearing','津贴结清了吗？',/津贴|打卡|核对申请|法庭|判决|案件|裁决|补款/],
     ['today','今天过得怎样？',/今天|近况|还好吗|心情|开心|累|你好|在干嘛|最近/],
     ['work','工作还顺利吗？',/工作|上班|下班|晚班|排班|工资|收入|职业|请假|加班|薪水|上岗/],
     ['rent','房租够交吗？',/房租|租金|房东|补助|欠租|住哪|余额|存款|多少[钱块]/],
@@ -26,9 +27,15 @@
     const p=w.p[i],d=people[i]
     const last=kind=>w.log.findLast(e=>e.ids.includes(i)&&e.kind===kind)
     const answer=(line,source,e)=>({line,source:(e?stamp(e.t)+' · ':'')+source})
+    if(k==='hearing'){
+      const own=[w.bench.pending,w.bench.live,...w.bench.closed].find(n=>n&&n.worker===i)
+      if(own?.by)return answer(`第 ${day(own.in)} 天的申请已经结了。${own.award?'补了 '+own.award+' 元。':'两笔加起来正好，没少发。'}`,'本人的结案记录')
+      if(own)return answer(`我今天来核对第 ${day(own.in)} 天的津贴，还不清楚最后要补多少。`,'本人的申请')
+      return answer('我手上没有要核对的申请。别人的账，得看当事人的凭据。','个人记录')
+    }
     if(k==='work'){
       const reason=i===HELPER?last('shift'):null
-      const work=p.shift?`今天我在${places[d.work].name}，${clock(p.start)} 到 ${clock(p.end)}，${p.paid?'领到了':'可以拿到'} ${p.pay} 元。`:
+      const work=p.shift?`今天我在${places[d.work].name}，${clock(p.start)} 到 ${clock(p.end)}，底薪 ${p.pay} 元。`:
         '今天没我的班，也没有这份工钱。'
       return answer(work+(reason?reason.why:''),'当日班表',reason)
     }
@@ -101,8 +108,7 @@
     return answer('这件事我说不准。要不问问我的班次、晚饭、朋友或最近的表决？','没有匹配的经历')
   }
   function topic(q){
-    const [first,...rest]=topics
-    return [...rest,first].find(t=>t[2].test(q))?.[0]||'unknown'
+    return topics.find(t=>t[0]!=='today'&&t[2].test(q))?.[0]||(topics.find(t=>t[0]==='today')[2].test(q)?'today':'unknown')
   }
   Object.assign(g,{reply,topic,topics})
 })(Bay)

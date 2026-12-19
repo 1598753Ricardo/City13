@@ -2,7 +2,8 @@
 (function(game){
   'use strict'
   const {integer,people,places,policyFields}=game
-  const storageKey='city13.river.book.3'
+  const storageKey='city13.river.book.4'
+  const councilKey='city13.river.book.3'
   const previousKey='city13.river.book.2'
   const slotNames=['原城','分支 A','分支 B']
   const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
@@ -69,17 +70,17 @@
     return validMotion(c.session,w.t,false)&&c.session.posted===c.next
   }
   function validWorld(w){
-    if(!obj(w)||w.version!==3||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
+    if(!obj(w)||w.version!==4||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
     if(!obj(w.policy)||!Object.entries(policyFields).every(([key,options])=>options.includes(w.policy[key])))return false
     if(!validCouncil(w)||!list(w.days,14,d=>obj(d)&&['day','cafe','breakfast','meals','store','subsidy','wages','rent','missed','shift','civicCost','aid','readers','levy'].every(k=>money(d[k])))||
       w.days.at(-1)?.day!==game.day(w.t))return false
-    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t))return false
+    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t)||!game.verifyCourt(w))return false
     return list(w.log,560,e=>obj(e)&&integer(e.id)&&time(e.t)&&e.t<=w.t&&okText(e.kind)&&okText(e.text)&&okText(e.why)&&
       list(e.ids,20,pid)&&(!Object.hasOwn(e,'place')||address(e.place))&&
       ['change','other','before','sub'].every(k=>!Object.hasOwn(e,k)||integer(e[k],-1e9,1e9)))
   }
   function validBook(b){
-    return obj(b)&&b.version===3&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
+    return obj(b)&&b.version===4&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
       typeof b.paused==='boolean'&&[1,5,20].includes(b.speed)&&[0,1,4].includes(b.away)&&
       list(b.slots,3,s=>s===null||obj(s)&&okText(s.origin)&&validWorld(s.world)&&validWorld(s.mark))&&
       b.slots.length===3&&!!b.slots[0]&&!!b.slots[b.active]
@@ -99,12 +100,23 @@
       }
       book.version=3
     }
+    if(book?.version===3){
+      for(const slot of book.slots){
+        if(slot===null)continue
+        for(const w of [slot.world,slot.mark]){
+          if(w.version!==3||!time(w.t))throw Error('invalid timeline')
+          w.version=4
+          w.bench=game.makeBench(w.t)
+        }
+      }
+      book.version=4
+    }
     if(!validBook(book))throw Error('invalid save')
     return book
   }
   function slot(world,origin) {return {world,origin,mark:structuredClone(world)}}
   function newBook(){
-    return {version:3,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
+    return {version:4,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
       paused:false,speed:1,away:1,savedAt:Date.now()}
   }
   function resume(book,now) {
@@ -114,7 +126,7 @@
   }
   function load(storage) {
     try{
-      const raw=storage().getItem(storageKey)??storage().getItem(previousKey)
+      const raw=storage().getItem(storageKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
       if(raw===null)return {book:newBook(),elapsed:0}
       const book=decode(raw)
       const elapsed=resume(book,Date.now())

@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-for(const module of ['people','memory','council','model','book'])require('../cafe/'+module+'.js')
+for(const module of ['people','memory','council','justice','model','book'])require('../cafe/'+module+'.js')
 const g=globalThis.Bay
 const until=(w,t)=>g.advance(w,t-w.t)
 function town(policy={}){
@@ -102,7 +102,7 @@ test('legacy timelines and marks import independently without inventing past vot
     assert.ok(s[key].civic.next>s[key].t)
   }
   assert.equal(JSON.stringify(old),raw)
-  assert.equal(g.load(()=>({getItem:k=>k===g.storageKey?null:raw})).book.version,3)
+  assert.equal(g.load(()=>({getItem:k=>k===g.storageKey?null:raw})).book.version,4)
   next.slots[1].world.civic.next=-1
   assert.ok(!g.validBook(next))
 })

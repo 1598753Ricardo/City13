@@ -72,10 +72,11 @@
         if(hours<6)feeling(p,hours===0?-10:-4)
       }
     }
+    game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:3,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,
-      p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340)}
+    const w={version:4,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,
+      p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
       const p={i,at:home,cash:i===C?86:i===L?56:20+random(w)%45,trip:null,known:null,
@@ -198,11 +199,7 @@
         p.action='上班'
         record(w,'work',[p.i],`${def.name}开始了今天的工作。`,`${places[def.work].name} · 预计 ${clock(p.end)} 下班。`,{place:def.work})
       }
-      if(m===p.end){
-        p.cash+=p.pay;today(w).wages+=p.pay
-        p.paid=true;p.action='下班休息'
-        record(w,'income',[p.i],`${def.name}领到 ${p.pay} 元工资。`,`${places[def.work].name} · 余额 ${p.cash} 元。`,{place:def.work,change:p.pay})
-      }
+      if(m===p.end)game.wage(w,p)
     }
     if(m===720){p.hunger=12;if(!p.shift)travel(w,p,PARK,'公园读书')}
     if((!p.shift||p.paid)&&!p.attempted&&m>=960&&p.hunger>=60)dinner(w,p,m)
@@ -241,6 +238,7 @@
       game.play(w)
       if(m>=960&&m<1320)chat(w)
       game.civicTick(w)
+      game.justiceTick(w)
     }
     return w
   }
@@ -251,7 +249,8 @@
     if(key==='memory'){
       if(start.t>=at(2,9,5))throw RangeError('请使用第二天 09:05 之前的标记。')
       world.story.hideNote=!!value
-    }else if(key)changePolicy(world,key,value)
+    }else if(key==='rate')game.setRate(world,value)
+    else if(key)changePolicy(world,key,value)
     const initial=structuredClone(world)
     let seq=first
     // Capture only this run's entries before the rolling journal trims earlier days.

@@ -313,6 +313,29 @@ thead th{font-size:13px;color:var(--sub);font-weight:600}
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;scroll-behavior:auto!important}
 }
+#hearingRoom{width:100%;height:auto;display:block;border-radius:7px}
+.exhibits{margin-top:14px}
+.exhibits h3{font-size:15px}
+.exhibits h3 small{font:600 15px var(--num);color:#9b5229}
+.exhibits .paper{background:#f9f2de;border-style:dashed}
+#court.pending{background:var(--gold);color:var(--ink)}
+#court.pending svg{color:var(--ink)}
+@media(min-width:761px) and (max-width:1210px){
+  .dock button{padding:9px 10px}
+  .dock button svg{display:none}
+}
+@media(max-width:1010px){
+  .dock button{padding:9px 7px}
+}
+@media(max-width:480px){
+  .dock button{padding:9px 7px;font-size:12px}
+}
+@media(max-width:360px){
+  .dock button{padding:9px 5px}
+}
+@media(min-width:761px) and (max-width:840px) and (orientation:landscape){
+  #zoom{bottom:78px}
+}
 /* Public hearings */
 #council.pending{background:#ffe08f;color:var(--deep)}
 #council.pending svg{color:var(--pine)}

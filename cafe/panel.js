@@ -15,7 +15,8 @@
     const value=e.ids[0]===id?e.change:e.ids[1]===id?e.other:undefined
     const links=showLinks?e.ids.slice(0,3).map(whoLink).join(''):''
     const extra=['loan','promise','wish','rain'].includes(e.kind)?button('readEvent','看现场'+ico('chevron'),e.id,'link'):
-      e.kind==='repay'?button('slips','查欠条','','link'):['ballot','petition'].includes(e.kind)?button('council','到议事厅','','link'):''
+      e.kind==='repay'?button('slips','查欠条','','link'):['ballot','petition'].includes(e.kind)?button('council','到议事厅','','link'):
+      ['claim','case','judgment'].includes(e.kind)?button('court','查阅卷宗','','link'):''
     return `<article class="entry ${extra?'accent':''}">
       <div class="row spread"><time>${stamp(e.t)}</time>
       ${value!==undefined?`<b class="num ${value<0?'minus':'plus'}">${value>=0?'+':''}${value}</b>`:''}</div>
@@ -33,7 +34,7 @@
   }
   function resident(w,i){
     const d=people[i],p=w.p[i]
-    const salary=p.shift?`${clock(p.start)} – ${clock(p.end)}　${cash(p.pay)}`:'今天休班'
+    const salary=p.shift?`${clock(p.start)} – ${clock(p.end)}　底薪 ${cash(p.pay)}`:'今天休班'
     const rows=[['心愿',d.goal],['班次',salary],['住处',locationLink(d.home)+'　'+(p.rentDue?`欠租 ${cash(p.rentDue)}`:`日租 ${cash(w.policy.rent)}`)]]
     const title=`<div class="profile row">${face(i)}
       <div><h2>${d.name}</h2><small>${d.job} · ${d.trait}</small></div>
@@ -82,7 +83,7 @@
     return `<div class="row spread"><h2>河湾快讯</h2><span class="tag">第 ${day(w.t)} 天</span></div>
       <div class="pad">${metrics([['居民',20],['在岗',w.p.filter(p=>p.action==='上班').length],['晚餐销量',d.meals]])}</div>
       <div class="row pad">${button('finance','查看账本 '+ico('next'),'','link')+button('council','查看议事 '+ico('next'),'','link')}</div><hr>
-      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy'].includes(e.kind),null,32,true)}`
+      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment'].includes(e.kind),null,32,true)}`
   }
   function renderPanel(reset=false){
     const w=ui.w
