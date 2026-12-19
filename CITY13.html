@@ -40,7 +40,12 @@ function decide(w,p){
  if(p.done&&(p.at===4||p.at===7)){
  let cafe=p.at===4
  if(cafe){p.known=w.close;p.seen=w.t;if(m>=w.close*60||m<420){note(w,p,'咖啡馆已打烊，记下门牌上的营业时间 07:00–'+w.close+':00。');go(w,p,7,'改去买便宜的饭团');return}}
- let cost=cafe?18:8;p.cash-=cost;p.hunger=0;p.action='吃晚餐';note(w,p,'在'+buildings[p.at]+'吃晚餐，花了 '+cost+' 元，余额 '+p.cash+' 元。');p.rest=w.t+25;return
+ let cost=cafe?18:8
+ if(p.cash<cost){
+   note(w,p,'余额只有 '+p.cash+' 元，晚餐要 '+cost+' 元。')
+   go(w,p,p.home,'钱不够，没买晚餐');return
+ }
+ p.cash-=cost;p.hunger=0;p.action='吃晚餐';note(w,p,'在'+buildings[p.at]+'吃晚餐，花了 '+cost+' 元，余额 '+p.cash+' 元。');p.rest=w.t+25;return
  }
  if(p.at===p.home){p.action=m>=1410||m<360?'睡觉':'在家休息';note(w,p,'到家了。');return}
  p.action='等待开班';note(w,p,'到达'+buildings[p.at]+'。')
@@ -118,12 +123,39 @@ function draw(f=0){
 }
 const key='river13.v1'
 let w=create(),id=0,paused=false,speed=1,mark=copy(w),away=1,elapsed=0,prev=performance.now()
+let protectedSave=false
+const integer=Number.isSafeInteger
+const validHour=h=>integer(h)&&h>=16&&h<=24
+const place=k=>integer(k)&&!!buildings[k]
+const plain=s=>typeof s==='string'&&!s.includes('<')
+function validTrip(r){
+ return r===null || (r && place(r.k) && integer(r.begin) && integer(r.finish) &&
+   Number.isFinite(r.length) && Array.isArray(r.path) && r.path.length>=2 &&
+   r.path.every(pt=>Array.isArray(pt)&&pt.length===2&&pt.every(Number.isFinite)))
+}
+function validWorld(city){
+ return city && integer(city.t) && city.t>=0 && integer(city.seed) && validHour(city.close) &&
+   Array.isArray(city.p) && city.p.length===names.length && city.p.every((p,i)=>
+     p && p.i===i && integer(p.job) && place(jobs[p.job]) && homes.includes(p.home) && place(p.at) &&
+     [p.start,p.end,p.cash,p.hunger,p.reserve].every(integer) && p.cash>=0 &&
+     (p.known===null || (validHour(p.known)&&integer(p.seen))) &&
+     plain(p.action) && validTrip(p.trip) && Array.isArray(p.log) &&
+     p.log.every(e=>e && integer(e.t) && plain(e.msg)))
+}
 try{
- let a=JSON.parse(localStorage.getItem(key))
+ let raw=localStorage.getItem(key)
+ let a=JSON.parse(raw)
+ if(raw!==null && !(a && validWorld(a.w) && validWorld(a.mark) && integer(a.id) &&
+     a.w.p[a.id] && typeof a.paused==='boolean' && [1,5,20].includes(a.speed) &&
+     [0,1,4].includes(a.away) && integer(a.time)))throw Error('invalid save')
  if(a){({w,id,paused,speed,mark,away}=a)
  if(!paused)advance(w,Math.min(10080,5*Math.floor((Date.now()-a.time)*away/1200000)))}
-}catch(e){$('status').textContent='无法读取存档'}
+}catch(e){
+ protectedSave=true;paused=true
+ $('status').textContent='无法读取存档，已停止写入。当前为临时城市，确认重开城市后才会覆盖原档。'
+}
 function persist(){
+ if(protectedSave)return
  try{localStorage.setItem(key,JSON.stringify({w,id,paused,speed,mark,away,time:Date.now()}));$('status').textContent='✓ 已在本机保存'}catch(e){$('status').textContent='存档失败，请允许本地存储'}
 }
 for(let i=16;i<=24;i++)for(let k of ['closeAt','alt'])$(k).add(new Option(i+':00',i))
@@ -153,15 +185,22 @@ $('hour').onclick=()=>{advance(w,60);elapsed=0;update()}
 $('away').onchange=e=>{away=+e.target.value;persist()}
 $('closeAt').onchange=e=>{w.close=+e.target.value;update()}
 $('save').onclick=()=>{mark=copy(w);$('result').replaceChildren();update()}
-$('back').onclick=()=>{w=copy(mark);paused=true;elapsed=0;update()}
-$('reset').onclick=()=>{if(confirm('用初始城市替换当前进度和时间标记？')){w=create();mark=copy(w);paused=true;elapsed=0;$('result').replaceChildren();select(0)}}
+$('back').onclick=()=>{
+ if(!confirm('回到'+stamp(mark.t)+'？将覆盖当前进度，无法撤销。'))return
+ w=copy(mark);paused=true;elapsed=0;update()}
+$('reset').onclick=()=>{if(confirm('用初始城市替换当前进度和时间标记？')){protectedSave=false;w=create();mark=copy(w);paused=true;elapsed=0;$('result').replaceChildren();select(0)}}
+function firstDifference(l,r){
+ let i=0
+ while(i<l.length && i<r.length && JSON.stringify(l[i])===JSON.stringify(r[i]))i++
+ return i===l.length && i===r.length ? -1 : i
+}
 function run(close){let world=copy(mark);world.close=close;return advance(world,1440)}
 $('compare').onclick=()=>{
  paused=true;update()
  let a=run(mark.close),b=run(+$('alt').value),rows=[]
  for(let p of a.p){
- let q=b.p[p.i],events=x=>x.log.filter(e=>e.t>mark.t).reverse(),l=events(p),r=events(q),i=l.findIndex((e,j)=>JSON.stringify(e)!==JSON.stringify(r[j]))
- if(i<0&&l.length===r.length)continue
+ let q=b.p[p.i],events=x=>x.log.filter(e=>e.t>mark.t).reverse(),l=events(p),r=events(q),i=firstDifference(l,r)
+ if(i<0)continue
  let narr=(arr,c)=>'<p><b>'+c+':00 打烊</b>　'+arr.slice(Math.max(0,i-1),i+4).map(e=>clock(e.t)+' '+e.msg).join(' → ')+'</p>'
  rows.push('<details '+(p.i===id?'open':'')+'><summary>'+names[p.i]+'　余额 ¥'+p.cash+' / ¥'+q.cash+'</summary>'+narr(l,a.close)+narr(r,b.close)+'</details>')
  }

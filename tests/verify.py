@@ -29,7 +29,11 @@ with sync_playwright() as pw:
     before = js("w")
     page.reload()
     assert js("paused && id===19") and js("w") == before
-    page.on("dialog", lambda d: d.accept())
+    saved = js("localStorage.getItem(key)")
+    page.once("dialog", lambda d: d.dismiss())
+    page.click("#back")
+    assert js("w") == before and js("localStorage.getItem(key)") == saved
+    page.once("dialog", lambda d: d.accept())
     page.click("#back")
     assert js("paused && JSON.stringify(w)===JSON.stringify(mark)")
     page.select_option("#closeAt", "16")
@@ -52,4 +56,39 @@ with sync_playwright() as pw:
         assert js("w.t") == start + expected, (away, hours, js("w.t")-start)
     assert not errors, errors
     print("PASS offline rates and seven-day cap")
+    assert js("firstDifference([1,2,3],[1,2,3,4])===3 && firstDifference([1,2],[1])===1")
+    assert js("""() => {
+        const city=create(), p=city.p[0]
+        p.cash=5; p.done=true; p.trip={k:7,finish:city.t}
+        const hunger=p.hunger
+        decide(city,p)
+        return p.cash===5 && p.hunger===hunger && p.trip.k===p.home
+    }""")
+    page.close()
+    page = context.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(url)
+    js = page.evaluate
+    import json
+    for mutation in ("world", "people", "trip", "null", "syntax"):
+        data = json.loads(saved)
+        if mutation == "world":
+            data["w"] = None
+        elif mutation == "people":
+            data["w"]["p"] = []
+        elif mutation == "trip":
+            data["mark"]["p"][1]["trip"] = {}
+        elif mutation == "null":
+            data = None
+        raw = "{" if mutation == "syntax" else json.dumps(data)
+        js("raw=>{protectedSave=true;localStorage.setItem(key,raw)}", raw)
+        page.reload()
+        page.click("#hour")
+        assert "无法读取存档" in page.inner_text("#status")
+        assert js("localStorage.getItem(key)") == raw
+    page.once("dialog", lambda d: d.accept())
+    page.click("#reset")
+    assert js("validWorld(JSON.parse(localStorage.getItem(key)).w)")
+    assert not errors, errors
+    print("PASS cancellation, first difference, insufficient funds, corrupt saves and reset")
     browser.close()
