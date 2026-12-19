@@ -26,6 +26,8 @@
     const tr=w.days.slice(-7).reverse().map(x=>`<tr><td>第 ${x.day} 天</td><td>${x.meals}</td><td>${x.cafe}</td><td>${x.store}</td><td>${x.subsidy}</td><td>${x.shift}h</td></tr>`)
     open('城市账本',`
       ${metrics([['市政余额',cash(w.treasury)],['今日工资',cash(d.wages)],['今日房租',cash(d.rent)]])}
+      <p class="fine">今日房东缴回 ${cash(d.levy)} · 今日提案支出 ${cash(d.civicCost)} · 今日补贴 ${cash(d.subsidy)}</p>
+      ${gActive(w)}
       <hr><h3>调整${slotNames[ui.book.active]}规则</h3>
       <p class="fine">仅修改当前所在的时间线。切换前可以先在时间实验里试算。</p>
       <div class="controls pad">${Object.keys(policyFields).map(key=>field('p-'+key,policyLabel[key],choices(key),w.policy[key])).join('')}
@@ -66,7 +68,8 @@
       <div><h3>走进晨光咖啡</h3><p>进店先暂停，点欠条或看三夜的雨。按「到下一幕」时，整座城会一起前进。关店后陈远也会回到门口做实验。你可以保持沉默。</p></div>
       <div><h3>改一条规则</h3><p>在城市账本里调整房租、套餐补贴与打烊时间。营业额变化会影响温言的晚班。想保留当前结果，可以到时间实验建立分支。</p></div>
       <div><h3>时间与按键</h3><p>正常速度约每两秒过五分钟。空格暂停或继续，H 前进一小时，C 进出咖啡馆，Esc 关闭窗口。打开对话框期间暂停计时，关闭后恢复。</p></div>
-      <small>20 位居民 · 本地规则模拟 · 无网络请求 · 河湾区 0.2</small>
+      <div><h3>听市民表决</h3><p>第四天起，点议事厅查看谁递了提案。19:30 居民自己投票，点头像听他们解释。打开时间实验能比较不同政策带来的长期影响。</p></div>
+      <small>20 位居民 · 本地规则模拟 · 无网络请求 · 河湾区 0.3</small>
       <div class="row">${button('enter','去看第一张欠条','','primary')+button('roster','选一位居民')}</div>
       </div>`)
   }
@@ -103,6 +106,9 @@
       row('套餐份数',sum(a,'meals'),sum(b,'meals')),
       row('咖啡馆收款',cash(sum(a,'cafe')),cash(sum(b,'cafe'))),
       row('市政补贴',cash(sum(a,'subsidy')),cash(sum(b,'subsidy'))),
+      row('议事拨款',cash(sum(a,'civicCost')),cash(sum(b,'civicCost'))),
+      row('剩余金库',cash(a.treasury),cash(b.treasury)),
+      row('最新表决',ballot(a),ballot(b)),
       row('温言最后一天排班',today(a).shift+' 小时',today(b).shift+' 小时'),
       row('温言余额',cash(a.p[HELPER].cash),cash(b.p[HELPER].cash)),
       row('全城欠租',cash(a.p.reduce((s,p)=>s+p.rentDue,0)),cash(b.p.reduce((s,p)=>s+p.rentDue,0)))
@@ -148,6 +154,14 @@
       }
       ui.proposal=null;paint($('report'),'')
     }
+  }
+  function gActive(w){
+    return game.active(w,'late')?'<div class="note">晚班延时提案正在执行，咖啡馆暂时至少开到 21:00。</div>':''
+  }
+  function ballot(w){
+    const m=w.civic.past.at(0)
+    if(!m)return '尚未表决'
+    return game.issues[m.kind].title+' · '+(m.passed?'通过':'未通过')
   }
   Object.assign(ui,{roster,finance,saves,guide,branch,simulate})
 })(Bay)

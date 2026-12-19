@@ -101,7 +101,13 @@ aside{display:flex;flex-direction:column;background:var(--base);min-height:0;bor
 .profile{gap:13px;flex-wrap:nowrap}
 .profile h2{letter-spacing:.07em;font-size:24px}
 .profile small{display:block;margin-top:3px}
-.profile>button{margin-left:auto}
+.profile>.talk{margin-left:auto;border:1px solid #b7c5ad;background:var(--mint);padding:7px 10px;min-height:36px}
+.bubble{padding:13px 18px;background:#e2ebd6;border-radius:2px 16px 16px 16px}
+.bubble p{font:600 18px/1.8 var(--serif)}
+.topic{padding:8px 10px;border:var(--rule);font-size:13px;font-weight:500}
+.topic[aria-pressed=true]{background:var(--pine);color:#fff5d6}
+#query input{flex:1;min-width:105px}
+#modelText{font-family:var(--serif);font-size:17px}
 .profile .icon-action{background:#e6e6cf;padding:9px}
 .where{font-size:14px;background:var(--mint);color:#215741;display:flex;width:100%;gap:6px;justify-content:start;margin:14px 0 12px;padding:9px 11px;text-align:left}
 .where:hover{background:#c9ddbd}
@@ -306,4 +312,35 @@ thead th{font-size:13px;color:var(--sub);font-weight:600}
 }
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important;scroll-behavior:auto!important}
+}
+/* Public hearings */
+#council.pending{background:#ffe08f;color:var(--deep)}
+#council.pending svg{color:var(--pine)}
+.application{margin-top:12px;padding:16px;background:#f5ead0;border:1px solid #d4c7ae;border-radius:5px;box-shadow:0 3px 0 #ded0ae}
+.application h2{font-size:21px;margin-top:12px}
+.application p{font-family:var(--serif);font-weight:600}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0 12px}
+.plans button{justify-content:space-between}
+.plans button[aria-pressed=true]{background:#245b4b;color:#fff3d8}
+.tally{margin:10px 0}
+.tally b:first-child{color:var(--accent)}
+.tally b:nth-child(2){color:var(--red)}
+.seats{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:9px 0}
+.seat{display:grid;justify-items:center;gap:2px;padding:7px 1px;border:2px solid transparent;border-radius:8px;font-size:13px}
+.seat .avatar{border:1px solid #193c391a}
+.seat span{font-weight:500;font-size:12px}
+.seat.aye{background:#dbead5;color:#174b39}
+.seat.nay{background:#f8dcc5;color:#8a3120}
+.seat.other{background:#ece7da;color:#4c514b}
+.seat:hover,.seat[aria-pressed=true]{border-color:currentColor}
+@media(max-width:1000px){.dock button{font-size:13px;padding:8px 9px;gap:4px}}
+@media(max-width:690px){
+  .seats{grid-template-columns:repeat(5,1fr)}
+  .plans button{padding:8px}
+  .dock button{min-width:0;font-size:13px}
+  .dock button svg{display:none}
+  .tally{font-size:13px}
+}
+@media(max-width:350px){
+  .dock button{padding:8px 7px;font-size:12px}
 }

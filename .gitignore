@@ -8,3 +8,4 @@
 __pycache__/
 /output/
 /cv_debug.log
+/.runtime/

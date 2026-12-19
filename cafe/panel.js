@@ -14,7 +14,8 @@
   function entry(e,id,showLinks=false){
     const value=e.ids[0]===id?e.change:e.ids[1]===id?e.other:undefined
     const links=showLinks?e.ids.slice(0,3).map(whoLink).join(''):''
-    const extra=['loan','promise','repay','wish','rain'].includes(e.kind)?button('readEvent','看现场'+ico('chevron'),e.id,'link'):''
+    const extra=['loan','promise','wish','rain'].includes(e.kind)?button('readEvent','看现场'+ico('chevron'),e.id,'link'):
+      e.kind==='repay'?button('slips','查欠条','','link'):['ballot','petition'].includes(e.kind)?button('council','到议事厅','','link'):''
     return `<article class="entry ${extra?'accent':''}">
       <div class="row spread"><time>${stamp(e.t)}</time>
       ${value!==undefined?`<b class="num ${value<0?'minus':'plus'}">${value>=0?'+':''}${value}</b>`:''}</div>
@@ -36,6 +37,7 @@
     const rows=[['心愿',d.goal],['班次',salary],['住处',locationLink(d.home)+'　'+(p.rentDue?`欠租 ${cash(p.rentDue)}`:`日租 ${cash(w.policy.rent)}`)]]
     const title=`<div class="profile row">${face(i)}
       <div><h2>${d.name}</h2><small>${d.job} · ${d.trait}</small></div>
+      ${button('talk','聊聊',i,'link talk')}
       ${button('roster',ico('swap'),'','icon-action','aria-label="切换居民" title="切换居民"')}</div>
       ${button('focus',ico('pin')+status(w,i)+ico('focus'),i,'where','title="在地图上跟随"')}
       ${metrics([['余额',cash(p.cash),'wallet'],['心情',p.mood,'happy',true],['饥饿',p.hunger,'food',true]])}
@@ -63,11 +65,12 @@
     const jobs=people.filter(a=>a.work===k||a.home===k)
     const here=inside.map(a=>personRow(a.i)).join('')||'<p class="fine">此刻没有人在这里。</p>'
     let action=''
-    if(k===SHOP)action=`<div class="paper pad"><h3>07:00 – ${w.policy.close}:00</h3>
+    if(k===SHOP)action=`<div class="paper pad"><h3>07:00 – ${game.closing(w)}:00</h3>
+      ${game.active(w,'late')?'<p>市政延时营业计划执行中</p>':''}
       <p>今日收入 ${cash(d.cafe)} · 晚餐 ${d.meals} 份</p>
       ${button('enter','走进咖啡馆 '+ico('next'),'','primary wide pad')}</div>`
     if(k===STORE)action=`<div class="paper pad">全天营业 · 饭团 8 元<br>今天收入 ${cash(d.store)}</div>`
-    if(k===6)action=button('finance','查看市政账本','','primary pad wide')
+    if(k===6)action=button('council','进入议事厅','','primary pad wide')+button('finance','查看市政账本','','secondary pad wide')
     return `<div class="row spread"><h2>${p.name}</h2>${button('allPlaces','全部地点','','link')}</div>
       <p class="fine pad">${types[p.type]} · ${p.about}</p>${action}
       <h3 class="pad">在这里 · ${inside.length}</h3>${here}
@@ -78,8 +81,8 @@
     const d=today(w)
     return `<div class="row spread"><h2>河湾快讯</h2><span class="tag">第 ${day(w.t)} 天</span></div>
       <div class="pad">${metrics([['居民',20],['在岗',w.p.filter(p=>p.action==='上班').length],['晚餐销量',d.meals]])}</div>
-      <div class="row pad">${button('finance','查看账本 '+ico('next'),'','link')}</div><hr>
-      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player'].includes(e.kind),null,32,true)}`
+      <div class="row pad">${button('finance','查看账本 '+ico('next'),'','link')+button('council','查看议事 '+ico('next'),'','link')}</div><hr>
+      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy'].includes(e.kind),null,32,true)}`
   }
   function renderPanel(reset=false){
     const w=ui.w

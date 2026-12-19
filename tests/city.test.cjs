@@ -1,7 +1,7 @@
 // No browser or package installation required: node --test tests/city.test.cjs
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-for(const module of ['people','memory','model','book'])require('../cafe/'+module+'.js')
+for(const module of ['people','memory','council','model','book'])require('../cafe/'+module+'.js')
 const g=globalThis.Bay
 const {at,C,L,A,HELPER}=g
 const until=(w,t)=>g.advance(w,t-w.t)
@@ -113,8 +113,8 @@ test('trade affects tomorrow’s flexible shift and later income; subsidies run 
   assert.equal(a.p[HELPER].pay,42)
   assert.equal(b.p[HELPER].pay,0)
   const grant=g.predict(w,7*1440,{voucher:8})
-  assert.equal(grant.treasury,0)
-  assert.equal(grant.days.reduce((sum,x)=>sum+x.subsidy,0),360)
+  assert.ok(grant.treasury>=0)
+  assert.equal(grant.treasury,360+grant.civic.received-grant.civic.spent-grant.days.reduce((sum,x)=>sum+x.subsidy,0))
   assert.deepEqual(g.predict(w,1440,{close:20}),a)
   assert.equal(g.changePolicy(w,'close',-1),false)
   assert.equal(g.changePolicy(w,'rent',26),false)
@@ -128,8 +128,8 @@ test('business and resident ledgers balance to the yuan over seven days',()=>{
     const before=structuredClone(w),net=x=>x.p.reduce((s,p)=>s+p.cash,0)
     g.advance(w,360)
     const delta=k=>w.days.reduce((s,d)=>s+d[k],0)-before.days.reduce((s,d)=>s+d[k],0)
-    assert.equal(net(w)-net(before),delta('wages')-delta('rent')-delta('store')-delta('cafe')+delta('subsidy'))
-    assert.equal(before.treasury-w.treasury,delta('subsidy'))
+    assert.equal(net(w)-net(before),delta('wages')-delta('rent')-delta('store')-delta('cafe')+delta('subsidy')+delta('aid'))
+    assert.equal(before.treasury-w.treasury,delta('subsidy')+delta('civicCost')-delta('levy'))
     for(const p of w.p){
       const amount=w.log.filter(e=>e.id>before.seq).reduce((n,e)=>n+(e.ids[0]===p.i?e.change||0:e.ids[1]===p.i?e.other||0:0),0)
       assert.equal(p.cash-before.p[p.i].cash,amount)

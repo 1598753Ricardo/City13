@@ -1,6 +1,7 @@
 (function(game) {
   'use strict'
   const icons={
+    hall:'M2 8l10-5 10 5H2zm1 13h18M5 18h14M6 11v5m6-5v5m6-5v5',
     sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19 M17 12a5 5 0 1 1-10 0a5 5 0 1 1 10 0',
     moon:'M20 15A9 9 0 0 1 9 3a9.4 9.4 0 1 0 11 12Z',
     pause:'M7 5h3v14H7zM14 5h3v14h-3z',play:'M6 4l13 8-13 8z',skip:'M5 5l10 7-10 7zM19 5v14',

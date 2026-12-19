@@ -40,6 +40,8 @@
     })
     $('chapter').textContent=w.story.done?' · 三日回顾':` · 第 ${day(w.t)} 天`
     $('headline').textContent=w.story.notes.at(-1).title
+    $('council').classList.toggle('pending',!!w.civic.session)
+    $('council').title=w.civic.session?'正在审议 · '+game.issues[w.civic.session.kind].title:'下次议事 · '+stamp(w.civic.next)
     if(ui.indoor)ui.showShop()
     ui.renderPanel(reset)
     ui.map.draw()
@@ -77,6 +79,7 @@
   }
   function advance(minutes,manual=false){
     const n=ui.w.story.notes.length
+    const before=ui.w.civic.session,previous=ui.w.civic.past.at(0)
     if(manual)hold()
     game.advance(ui.w,minutes)
     ui.scene=-1
@@ -84,6 +87,8 @@
       ui.sound.bell(523)
       if(ui.indoor)ui.cafeTab=ui.current.t%1440>=1200?'sky':'slips'
     }
+    if(!modal.open&&ui.w.civic.session!==before&&ui.w.civic.session)toast('议事厅收到新提案 · '+game.issues[ui.w.civic.session.kind].title)
+    if(!modal.open&&previous!==ui.w.civic.past.at(0))toast('居民已完成投票，去议事厅查看结果。')
   }
   function restore(){
     hold();changeView(false)
@@ -103,8 +108,7 @@
     if(!file)return
     try{
       if(file.size>4000000)throw Error('excess')
-      const next=JSON.parse(await file.text())
-      if(!game.validBook(next))throw Error('invalid')
+      const next=game.decode(await file.text())
       if(!modal.open||!$('saveHint')||!confirm('导入备份会替换全部时间线和标记。确定导入吗？'))return
       ui.book=next;ui.warning='';close();restore();persist();render(true);toast('已载入备份，时间已暂停。')
     }catch{
@@ -117,7 +121,25 @@
     switch(action){
       case 'dismiss':close();return
       case 'roster':ui.roster();return
+      case 'talk':ui.talk(n);return
+      case 'ask':ui.ask(value);return
+      case 'polish':ui.polish();return
       case 'finance':ui.finance();return
+      case 'council':ui.council();return
+      case 'past':ui.council(n);return
+      case 'seat':ui.seat(n);return
+      case 'proposal':
+        if(game.selectPlan(w,n)){persist();ui.council(-1,undefined,true);render()}
+        return
+      case 'hearing':{
+        const next=game.nextHearing(w)
+        if(!w.story.done&&!confirm('前进到'+stamp(next.t)+'？咖啡馆会自行走完三天，没选择的夜晚不降雨。手记可以回看。'))return
+        const vote=!!w.civic.session
+        advance(next.t-w.t,true)
+        changeView(false)
+        persist();render(true);ui.council(vote?0:-1)
+        return
+      }
       case 'guide':ui.guide();return
       case 'saves':ui.saves();return
       case 'history':open('回看晨光咖啡',ui.history());return
