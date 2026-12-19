@@ -1,0 +1,289 @@
+(function(game){
+  'use strict'
+  const {ui,people,places,storageKey,slotNames,day,clock,stamp,SHOP,HELPER,C}=game
+  const {$,ico,button,paint,toast,open}=ui
+  const modal=$('modal')
+  const compact=()=>matchMedia('(max-width:760px), (max-aspect-ratio:1/1) and (max-width:1024px)').matches
+  let tick=0,last=performance.now(),hiddenAt=0
+  function persist(){
+    if(ui.warning)return
+    ui.book.savedAt=Date.now()
+    try{
+      localStorage.setItem(storageKey,JSON.stringify(ui.book))
+      $('saved').textContent='已保存'
+    }catch{
+      ui.warning='浏览器无法存档，请在存档页导出备份。'
+      alertSave()
+    }
+  }
+  function alertSave(){
+    $('warning').hidden=!ui.warning
+    $('warning').textContent=ui.warning
+    $('saved').textContent=ui.warning?'未保存':'已保存'
+  }
+  function render(reset=false){
+    const {book:b,w}=ui
+    $('street').hidden=ui.indoor
+    $('inside').hidden=!ui.indoor
+    $('lineName').textContent=b.active?slotNames[b.active]:'河湾区'
+    $('day').textContent=`第 ${day(w.t)} 天`
+    $('now').textContent=clock(w.t)
+    const icon=w.shower>w.t?'rain':game.sky(w.t).dark?'moon':'sun'
+    if($('date').dataset.sky!==icon){
+      $('date').dataset.sky=icon
+      $('date').querySelector('svg').outerHTML=ico(icon)
+    }
+    $('pause').innerHTML=ico(b.paused?'play':'pause')
+    $('pause').setAttribute('aria-label',b.paused?'继续':'暂停')
+    document.querySelectorAll('[data-do="speed"]').forEach(el=>{
+      el.setAttribute('aria-pressed',String(+el.dataset.v===b.speed&&!b.paused))
+    })
+    $('chapter').textContent=w.story.done?' · 三日回顾':` · 第 ${day(w.t)} 天`
+    $('headline').textContent=w.story.notes.at(-1).title
+    if(ui.indoor)ui.showShop()
+    ui.renderPanel(reset)
+    ui.map.draw()
+    ui.sound.volume(w.shower>w.t||ui.indoor&&ui.current?.t%1440===1260&&w.story.nights[day(ui.current.t)-1]?.weather)
+    alertSave()
+  }
+  function hold(){
+    tick=0;ui.fraction=0;ui.book.paused=true
+  }
+  function close(){
+    if(modal.open)modal.close()
+    last=performance.now()
+  }
+  function changeView(cafe){
+    ui.view=cafe?'cafe':'street'
+    ui.scene=-1
+    $('inside').hidden=!cafe
+    $('street').hidden=cafe
+    if(!cafe)ui.map.resize()
+    if(compact())window.scrollTo({top:0})
+  }
+  function select(i){
+    if(ui.indoor)changeView(false)
+    ui.book.who=i;ui.tab='person';ui.detail='diary'
+    ui.map.stop()
+  }
+  function goScene(i=-1){
+    hold()
+    if(!ui.indoor)changeView(true)
+    ui.scene=i
+    const n=ui.current
+    ui.cafeTab=n.t%1440>=1200?'sky':'slips'
+    ui.sound.bell(659)
+    if(compact())window.scrollTo({top:0})
+  }
+  function advance(minutes,manual=false){
+    const n=ui.w.story.notes.length
+    if(manual)hold()
+    game.advance(ui.w,minutes)
+    ui.scene=-1
+    if(ui.w.story.notes.length>n){
+      ui.sound.bell(523)
+      if(ui.indoor)ui.cafeTab=ui.current.t%1440>=1200?'sky':'slips'
+    }
+  }
+  function restore(){
+    hold();changeView(false)
+    ui.tab='person';ui.detail='diary';ui.map.overview()
+    alertSave();ui.proposal=null
+  }
+  function exportFile(){
+    const body=new Blob([JSON.stringify(ui.book)],{type:'application/json'})
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(body)
+    link.download='City13-河湾区-'+Date.now()+'.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+    $('saveHint').textContent='备份包含三条时间线及其标记。请妥善保存。'
+  }
+  async function importFile(file){
+    if(!file)return
+    try{
+      if(file.size>4000000)throw Error('excess')
+      const next=JSON.parse(await file.text())
+      if(!game.validBook(next))throw Error('invalid')
+      if(!modal.open||!$('saveHint')||!confirm('导入备份会替换全部时间线和标记。确定导入吗？'))return
+      ui.book=next;ui.warning='';close();restore();persist();render(true);toast('已载入备份，时间已暂停。')
+    }catch{
+      if($('saveHint'))$('saveHint').textContent='备份文件不完整、过大或版本不符。现有进度未更改。'
+    }finally{if($('importFile'))$('importFile').value=''}
+  }
+  function dispatch(action,value=''){
+    const b=ui.book,w=ui.w,n=+value
+    let reset=true,save=true
+    switch(action){
+      case 'dismiss':close();return
+      case 'roster':ui.roster();return
+      case 'finance':ui.finance();return
+      case 'guide':ui.guide();return
+      case 'saves':ui.saves();return
+      case 'history':open('回看晨光咖啡',ui.history());return
+      case 'branch':ui.branch();return
+      case 'simulate':ui.simulate();return
+      case 'evidence':open('同一时刻，三种记忆',ui.evidence());return
+      case 'rainTest':open('目击者的回忆',ui.rainTest(n));return
+      case 'finale':open('咖啡馆的三天',ui.summary());return
+      case 'export':exportFile();return
+      case 'import':$('importFile').click();return
+      case 'zoom':ui.map.zoom(n);return
+      case 'home':ui.map.overview();return
+      case 'labels':ui.map.labels();return
+      case 'sound':{
+        try{
+          const on=ui.sound.toggle()
+          $('sound').innerHTML=ico(on?'sound':'quiet')
+          $('sound').setAttribute('aria-pressed',String(on))
+          toast(on?'已开启环境音':'已静音')
+        }catch{toast('此浏览器无法播放声音。')}
+        return
+      }
+      case 'pause':b.paused=!b.paused;ui.scene=-1;reset=false;break
+      case 'speed':b.speed=n;b.paused=false;ui.scene=-1;reset=false;break
+      case 'hour':advance(60,true);toast('已前进一小时，时间暂停。');break
+      case 'tab':
+        if(ui.indoor)ui.cafeTab=value
+        else{ui.tab=value;if(value==='location')ui.place=null}
+        save=false;break
+      case 'detail':ui.detail=value;save=false;break
+      case 'resident':select(n);break
+      case 'focus':ui.map.focus(n);if(compact())window.scrollTo({top:0});return
+      case 'site':
+        ui.tab='location';ui.place=n;ui.map.stop()
+        save=false;break
+      case 'allPlaces':ui.place=null;save=false;break
+      case 'enter':goScene();break
+      case 'scene':goScene(n);break
+      case 'readEvent':{
+        const i=w.story.notes.findIndex(e=>e.ref===n)
+        goScene(i)
+        break
+      }
+      case 'live':goScene();break
+      case 'leave':changeView(false);select(C);break
+      case 'slips':
+        open('早餐欠条',ui.notebookForSlips())
+        return
+      case 'remind':{
+        if(game.remind(w))toast('一张便签夹进了林夏的书里。')
+        break
+      }
+      case 'chooseRain':{
+        const night=ui.firstRain(w)
+        if(night)open('给这个夜晚一场雨',`<p>${ui.current.line}</p>${ui.conditions(night)}
+          <p class="fine pad">选择后回到店内，九点才会落雨。九点前可以更改。</p>`)
+        return
+      }
+      case 'drip':
+        if(game.setRain(w,n)){ui.cafeTab='sky';toast('21:00 · '+game.skyOptions[n])}
+        reset=false
+        break
+      case 'nextBeat':{
+        const next=ui.nextDate(w)
+        if(!next)return
+        advance(next.t-w.t,true)
+        goScene()
+        break
+      }
+      case 'apply':{
+        let changed=false
+        for(const key of Object.keys(game.policyFields)){
+          if(game.changePolicy(w,key,+$('p-'+key).value))changed=true
+        }
+        toast(changed?'新规则已记入城市动态。':'规则没有变化。')
+        break
+      }
+      case 'mark':
+        if(!confirm('用'+stamp(w.t)+'替换当前时间线的旧标记吗？'))return
+        ui.slot.mark=structuredClone(w);toast('已标记 '+stamp(w.t));break
+      case 'rewind':
+        if(!confirm('回到'+stamp(ui.slot.mark.t)+'？当前时间线在此之后的进度会被覆盖，其他时间线保留。'))return
+        ui.slot.world=structuredClone(ui.slot.mark)
+        restore();toast('已回到标记。');break
+      case 'activate':
+        if(!b.slots[n])return
+        b.active=n;restore();toast('当前时间线 · '+slotNames[n]);break
+      case 'adopt':{
+        const dest=+$('target').value,proposal=ui.proposal
+        if(!proposal||![1,2].includes(dest)||dest===b.active)return
+        if(b.slots[dest]&&!confirm('覆盖'+slotNames[dest]+'的全部进度与标记？此操作无法撤销。'))return
+        b.slots[dest]={origin:proposal.origin,mark:structuredClone(proposal.start),world:proposal[$('moment').value]}
+        b.active=dest;restore();toast('已进入'+slotNames[dest]+'，原时间线已保留。');break
+      }
+      case 'reset':
+        if(!confirm('重新开始将清空河湾区 0.2 全部时间线和标记。确认清空并新建吗？'))return
+        ui.book=game.newBook();ui.warning='';restore();toast('新城市已就绪。');break
+      default:return
+    }
+    close()
+    if(save)persist()
+    render(reset)
+    if(compact()&&['site','allPlaces','resident'].includes(action)){
+      $('tabs').scrollIntoView({block:'center'})
+    }
+  }
+  function frame(t){
+    const delta=Math.max(0,Math.min(350,t-last))
+    last=t
+    if(!document.hidden&&!modal.open){
+      if(!ui.book.paused){
+        tick+=delta*ui.book.speed
+        const steps=Math.floor(tick/2000)
+        if(steps){
+          tick%=2000
+          advance(steps*5)
+          persist();render()
+        }
+        ui.fraction=tick/2000
+      }
+      ui.map.tick(t)
+    }
+    requestAnimationFrame(frame)
+  }
+  function visibility(){
+    if(document.hidden){
+      hiddenAt=Date.now()
+      persist()
+    }else if(hiddenAt){
+      if(!ui.warning&&!modal.open&&!ui.book.paused){
+        const advanceBy=game.resume(ui.book,Date.now())
+        if(advanceBy)toast('离开时过去了 '+advanceBy+' 个城内分钟。')
+      }
+      hiddenAt=0;last=performance.now()
+      persist();render()
+    }
+    ui.sound.volume(false)
+  }
+  Object.assign(ui,{dispatch,persist,render,importFile})
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('button[data-do]')
+    if(el&&!el.disabled)dispatch(el.dataset.do,el.dataset.v,el)
+  })
+  modal.addEventListener('click',e=>{
+    if(e.target===modal){
+      const box=modal.getBoundingClientRect()
+      if(e.clientX<box.left||e.clientY<box.top||e.clientX>box.right||e.clientY>box.bottom)close()
+    }
+  })
+  document.addEventListener('keydown',e=>{
+    if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest('input,select,textarea'))return
+    if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();dispatch('pause')}
+    if(e.code==='KeyH')dispatch('hour')
+    if(e.code==='KeyC')dispatch(ui.indoor?'leave':'enter')
+    if(e.key==='Escape'&&ui.indoor)dispatch('leave')
+  })
+  document.addEventListener('visibilitychange',visibility)
+  window.addEventListener('pagehide',()=>{if(!hiddenAt)persist()})
+  window.addEventListener('storage',e=>{
+    if(e.key===storageKey||e.key===null){
+      hold()
+      ui.warning='其他窗口更改了存档。已暂停并停止写入，请刷新以使用最新进度。'
+      alertSave();render()
+    }
+  })
+  ui.map.init();render(true);persist()
+  if(ui.elapsed)toast(`离开时城市走过 ${ui.elapsed} 分钟。打开「动态」看看近况。`)
+  requestAnimationFrame(frame)
+})(Bay)

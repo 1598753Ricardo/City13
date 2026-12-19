@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14393a">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' data: file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>第十三号城市 · 河湾区</title>
+  <link rel="stylesheet" href="cafe/style.css">
+  <link rel="icon" href="cafe/bay.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="mast">
+    <div class="logo"><img src="cafe/bay.svg" width="42" height="40" alt=""><h1>第十三号城市</h1><span id="lineName">河湾区</span></div>
+    <div class="clockwork">
+      <div id="date"><i data-icon="sun"></i><span id="day">第 1 天</span><b id="now">08:20</b></div>
+      <div class="transport">
+        <button id="pause" data-do="pause" aria-label="暂停" title="暂停 / 继续（空格）"><i data-icon="pause"></i></button>
+        <button data-do="speed" data-v="1" aria-label="正常速度">1×</button>
+        <button data-do="speed" data-v="5" aria-label="五倍速">5×</button>
+        <button data-do="speed" data-v="20" aria-label="二十倍速">20×</button>
+        <button id="hour" data-do="hour" title="前进一小时（H）" aria-label="前进一小时"><i data-icon="skip"></i></button>
+      </div>
+    </div>
+    <div class="utility">
+      <button id="saves" data-do="saves" aria-label="存档管理"><i data-icon="save"></i><span id="saved">存档</span></button>
+      <button data-do="sound" id="sound" title="环境音" aria-label="环境音" aria-pressed="false"><i data-icon="quiet"></i></button>
+      <button data-do="guide" aria-label="玩法与快捷键" title="怎么玩"><i data-icon="help"></i></button>
+    </div>
+  </header>
+  <div id="warning" role="alert" hidden></div>
+  <main>
+    <section id="street" aria-label="河湾区地图">
+      <canvas id="map" aria-label="可拖动的街区。点建筑看活动，点小人看手记。也可从名册和地点列表选择。" tabindex="0"></canvas>
+      <div id="pins"></div>
+      <button id="invite" class="float" data-do="enter">
+        <span class="cup-icon"><i data-icon="cup"></i></span>
+        <span><small>晨光咖啡<span id="chapter"></span></small><strong id="headline">第一张欠条</strong></span>
+        <i data-icon="chevron"></i>
+      </button>
+      <div id="zoom" class="float">
+        <button data-do="zoom" data-v="1" aria-label="放大地图" title="放大"><i data-icon="plus"></i></button>
+        <button data-do="zoom" data-v="-1" aria-label="缩小地图" title="缩小"><i data-icon="minus"></i></button>
+        <button data-do="home" title="完整街区" aria-label="完整街区"><i data-icon="focus"></i></button>
+        <button id="labels" data-do="labels" title="地点标注" aria-label="地点标注" aria-pressed="true"><i data-icon="tag"></i></button>
+      </div>
+      <nav class="float dock" aria-label="城市工具">
+        <button data-do="roster"><i data-icon="people"></i>居民名册</button>
+        <button data-do="finance"><i data-icon="chart"></i>城市账本</button>
+        <button data-do="branch"><i data-icon="branch"></i>时间实验</button>
+      </nav>
+      <span id="tip" hidden></span>
+    </section>
+    <section id="inside" aria-label="晨光咖啡" hidden>
+      <div class="shopbar">
+        <button data-do="leave"><i data-icon="back"></i>返回街区</button>
+        <b>晨光咖啡</b>
+        <button data-do="history"><i data-icon="history"></i>回看</button>
+      </div>
+      <div class="panorama">
+        <div id="counter">
+          <canvas width="448" height="236" id="room" aria-label="咖啡馆内景"></canvas>
+          <button data-do="slips" class="hotspot" id="paper" aria-label="查看陈远手里的欠条"><i data-icon="paper"></i></button>
+          <button class="canopy left" data-do="drip" data-v="1" aria-label="只淋左边的伞" hidden></button>
+          <button class="canopy right" data-do="drip" data-v="2" aria-label="只淋右边的伞" hidden></button>
+        </div>
+      </div>
+      <div id="storyText"></div>
+    </section>
+    <aside>
+      <nav id="tabs" aria-label="观察视角"></nav>
+      <div id="panel" tabindex="0" aria-label="详细记录"></div>
+    </aside>
+  </main>
+  <dialog id="modal" aria-labelledby="modalTitle">
+    <header><h2 id="modalTitle"></h2><button id="dismiss" data-do="dismiss" aria-label="关闭"><i data-icon="x"></i></button></header>
+    <div id="content"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript>请开启 JavaScript 后打开此页，游戏无需联网。</noscript>
+  <script src="cafe/people.js"></script>
+  <script src="cafe/memory.js"></script>
+  <script src="cafe/model.js"></script>
+  <script src="cafe/book.js"></script>
+  <script src="cafe/pixel.js"></script>
+  <script src="cafe/blocks.js"></script>
+  <script src="cafe/waterfront.js"></script>
+  <script src="cafe/interior.js"></script>
+  <script src="cafe/interface.js"></script>
+  <script src="cafe/map.js"></script>
+  <script src="cafe/panel.js"></script>
+  <script src="cafe/shop.js"></script>
+  <script src="cafe/windows.js"></script>
+  <script src="cafe/app.js"></script>
+</body>
+</html>

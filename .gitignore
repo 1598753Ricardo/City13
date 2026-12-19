@@ -6,3 +6,5 @@
 *.tar.gz
 *.tgz
 __pycache__/
+/output/
+/cv_debug.log

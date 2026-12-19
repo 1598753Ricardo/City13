@@ -1,0 +1,93 @@
+// One local record, three independently advancing city timelines. Stored input is untrusted.
+(function(game){
+  'use strict'
+  const {integer,people,places,policyFields}=game
+  const storageKey='city13.river.book.2'
+  const slotNames=['原城','分支 A','分支 B']
+  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
+  const pid=i=>integer(i,0,people.length-1)
+  const address=i=>integer(i,0,places.length-1)
+  const okText=s=>typeof s==='string'&&s.length<=640&&!/[<>&"'`]/.test(s)
+  const list=(xs,max,test)=>Array.isArray(xs)&&xs.length<=max&&xs.every(test)
+  const time=t=>integer(t,0,1e9)&&t%5===0
+  const money=n=>integer(n,0,1e9)
+  function validPerson(p,i){
+    if(!obj(p)||p.i!==i||!address(p.at)||!okText(p.action))return false
+    if(![p.cash,p.reserve,p.rentDue,p.missed,p.pay].every(money)||![p.start,p.end,p.rest].every(time))return false
+    if(!integer(p.hunger,0,100)||!integer(p.mood,0,100))return false
+    if(![p.shift,p.ate,p.chat,p.walked,p.attempted,p.paid].every(x=>typeof x==='boolean'))return false
+    if(p.dinner!==null&&!okText(p.dinner))return false
+    if(!obj(p.ties)||!Object.entries(p.ties).every(([key,value])=>String(+key)===key&&pid(+key)&&integer(value,-20,99)))return false
+    if(p.known!==null&&(!obj(p.known)||!time(p.known.time)||!policyFields.close.includes(p.known.close)))return false
+    const r=p.trip
+    if(r===null)return true
+    return obj(r)&&address(r.to)&&okText(r.activity)&&time(r.begin)&&time(r.finish)&&r.finish>r.begin&&
+      JSON.stringify(r.path)===JSON.stringify(game.route(p.at,r.to))
+  }
+  function note(n){
+    return obj(n)&&integer(n.id,0,8)&&pid(n.who)&&money(n.amount)&&time(n.due)&&
+      (n.paid===null||time(n.paid))&&(n.id===0||time(n.opened))
+  }
+  function validStory(s,t){
+    if(!obj(s)||typeof s.reminder!=='boolean'||typeof s.hideNote!=='boolean'||typeof s.done!=='boolean'||s.done!==(t>=game.at(3,21)))return false
+    if(!list(s.memory,8,note)||!list(s.slips,8,note)||s.memory.length!==s.slips.length+1)return false
+    if(!s.slips.every((n,i)=>n.id===i+1&&n.id===s.memory[i+1].id&&n.paid===s.memory[i+1].paid))return false
+    const planned=game.dates.filter(r=>r.t<=t)
+    if(!list(s.notes,12,(n,i)=>obj(n)&&n.t===planned[i]?.t&&okText(n.title)&&okText(n.line)&&
+      (n.speaker===null||pid(n.speaker))&&integer(n.ref)&&list(n.people,20,pid))||s.notes.length!==planned.length)return false
+    if(!list(s.nights,3,(n,i)=>obj(n)&&n.day===i+1&&integer(n.left,0,1)&&integer(n.target,0,1)&&
+      integer(n.weather,0,3)&&list(n.wet,2,v=>integer(v,0,1))&&list(n.present,20,pid)&&n.done===(t>=game.at(n.day,21))&&
+      (!n.done||okText(n.verdict)&&okText(n.detail))))return false
+    if(s.nights.length!==[1,2,3].filter(d=>t>=game.at(d,20,40)).length)return false
+    if(!list(s.witnesses,60,r=>obj(r)&&pid(r.who)&&integer(r.day,1,3)&&list(r.wet,2,i=>integer(i,0,1))))return false
+    if(t>=game.at(2,9,5)){
+      const f=s.evidence
+      if(!obj(f)||!money(f.cash)||!money(f.rent)||f.who!==game.L||!time(f.now)||!list(f.memory,5,note))return false
+    }else if(s.evidence!==null)return false
+    for(const [k,when] of [['decision',game.at(2,9,5)],['neighbor',game.at(2,9,10)]]){
+      if(t>=when&&(!obj(s[k])||!okText(s[k].reason)||!['lend','ask','collect','protect'].includes(s[k].choice)))return false
+    }
+    return true
+  }
+  function validWorld(w){
+    if(!obj(w)||w.version!==2||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
+    if(!obj(w.policy)||!Object.entries(policyFields).every(([key,options])=>options.includes(w.policy[key])))return false
+    if(!list(w.days,14,d=>obj(d)&&['day','cafe','breakfast','meals','store','subsidy','wages','rent','missed','shift'].every(k=>money(d[k])))||
+      w.days.at(-1)?.day!==game.day(w.t))return false
+    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t))return false
+    return list(w.log,560,e=>obj(e)&&integer(e.id)&&time(e.t)&&e.t<=w.t&&okText(e.kind)&&okText(e.text)&&okText(e.why)&&
+      list(e.ids,20,pid)&&(!Object.hasOwn(e,'place')||address(e.place))&&
+      ['change','other','before','sub'].every(k=>!Object.hasOwn(e,k)||integer(e[k],-1e9,1e9)))
+  }
+  function validBook(b){
+    return obj(b)&&b.version===2&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
+      typeof b.paused==='boolean'&&[1,5,20].includes(b.speed)&&[0,1,4].includes(b.away)&&
+      list(b.slots,3,s=>s===null||obj(s)&&okText(s.origin)&&validWorld(s.world)&&validWorld(s.mark))&&
+      b.slots.length===3&&!!b.slots[0]&&!!b.slots[b.active]
+  }
+  function slot(world,origin) {return {world,origin,mark:structuredClone(world)}}
+  function newBook(){
+    return {version:2,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
+      paused:false,speed:1,away:1,savedAt:Date.now()}
+  }
+  function resume(book,now) {
+    const minutes=book.paused?0:Math.min(10080,5*Math.max(0,Math.floor((now-book.savedAt)*book.away/1200000)))
+    if(minutes)game.advance(book.slots[book.active].world,minutes)
+    return minutes
+  }
+  function load(storage) {
+    try{
+      const raw=storage().getItem(storageKey)
+      if(raw===null)return {book:newBook(),elapsed:0}
+      const book=JSON.parse(raw)
+      if(!validBook(book))throw Error('invalid')
+      const elapsed=resume(book,Date.now())
+      return {book,elapsed}
+    }catch{
+      const book=newBook()
+      book.paused=true
+      return {book,elapsed:0,warning:'原存档无法读取，自动保存已停用。可导入备份，或在存档页重开。'}
+    }
+  }
+  Object.assign(game,{storageKey,slotNames,slot,validBook,validWorld,newBook,resume,load})
+})(Bay)
