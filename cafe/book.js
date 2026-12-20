@@ -2,7 +2,8 @@
 (function(game){
   'use strict'
   const {integer,people,places,policyFields}=game
-  const storageKey='city13.river.book.4'
+  const storageKey='city13.river.book.5'
+  const courtKey='city13.river.book.4'
   const councilKey='city13.river.book.3'
   const previousKey='city13.river.book.2'
   const slotNames=['原城','分支 A','分支 B']
@@ -70,19 +71,20 @@
     return validMotion(c.session,w.t,false)&&c.session.posted===c.next
   }
   function validWorld(w){
-    if(!obj(w)||w.version!==4||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
+    if(!obj(w)||w.version!==5||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
     if(!obj(w.policy)||!Object.entries(policyFields).every(([key,options])=>options.includes(w.policy[key])))return false
     if(!validCouncil(w)||!list(w.days,14,d=>obj(d)&&['day','cafe','breakfast','meals','store','subsidy','wages','rent','missed','shift','civicCost','aid','readers','levy'].every(k=>money(d[k])))||
       w.days.at(-1)?.day!==game.day(w.t))return false
-    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t)||!game.verifyCourt(w))return false
+    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t)||!game.verifyCourt(w)||!game.election.valid(w))return false
     return list(w.log,560,e=>obj(e)&&integer(e.id)&&time(e.t)&&e.t<=w.t&&okText(e.kind)&&okText(e.text)&&okText(e.why)&&
       list(e.ids,20,pid)&&(!Object.hasOwn(e,'place')||address(e.place))&&
       ['change','other','before','sub'].every(k=>!Object.hasOwn(e,k)||integer(e[k],-1e9,1e9)))
   }
   function validBook(b){
-    return obj(b)&&b.version===4&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
+    return obj(b)&&b.version===5&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
       typeof b.paused==='boolean'&&[1,5,20].includes(b.speed)&&[0,1,4].includes(b.away)&&
-      list(b.slots,3,s=>s===null||obj(s)&&okText(s.origin)&&validWorld(s.world)&&validWorld(s.mark))&&
+      list(b.slots,3,s=>s===null||obj(s)&&okText(s.origin)&&validWorld(s.world)&&validWorld(s.mark)&&
+        (!Object.hasOwn(s,'visit')||validVisit(s.visit,s.world)))&&
       b.slots.length===3&&!!b.slots[0]&&!!b.slots[b.active]
   }
   function decode(raw){
@@ -111,22 +113,68 @@
       }
       book.version=4
     }
+    if(book?.version===4){
+      for(const slot of book.slots){
+        if(slot===null)continue
+        for(const w of [slot.world,slot.mark]){
+          if(w.version!==4||!time(w.t))throw Error('invalid timeline')
+          w.version=5
+          w.week=game.election.newWeek(w.t)
+        }
+      }
+      book.version=5
+    }
     if(!validBook(book))throw Error('invalid save')
     return book
   }
   function slot(world,origin) {return {world,origin,mark:structuredClone(world)}}
+  function rewind(s){
+    s.world=structuredClone(s.mark)
+    delete s.visit
+  }
   function newBook(){
-    return {version:4,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
+    return {version:5,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
       paused:false,speed:1,away:1,savedAt:Date.now()}
+  }
+  function validVisit(v,w) {
+    return obj(v)&&pid(v.who)&&time(v.start)&&time(v.end)&&v.end>v.start&&v.end<=w.t&&v.end-v.start<=10080&&
+      ['opening','closing','received','spent','meals','misses','chats','shifts','cases','votes','elections'].every(k=>money(v[k]))&&
+      v.opening+v.received-v.spent===v.closing
+  }
+  function catchUp(s,who,minutes){
+    const w=s.world
+    const v={who,start:w.t,end:w.t+minutes,opening:w.p[who].cash,received:0,spent:0,meals:0,
+      misses:0,chats:0,shifts:0,cases:0,votes:0,elections:0}
+    // The global journal rolls over. Read each six-hour segment before older entries are pruned.
+    for(let left=minutes;left>0;left-=360){
+      const previous=w.seq
+      game.advance(w,Math.min(left,360))
+      for(const e of w.log){
+        if(e.id<=previous)continue
+        if(e.kind==='judgment')v.cases++
+        if(e.kind==='ballot')v.votes++
+        if(e.kind==='elected')v.elections++
+        if(!e.ids.includes(who))continue
+        const amount=e.ids[0]===who?e.change:e.ids[1]===who?e.other:0
+        if(amount>0)v.received+=amount
+        if(amount<0)v.spent-=amount
+        if(e.kind==='meal')v.meals++
+        if(e.kind==='miss'&&e.closed)v.misses++
+        if(e.kind==='talk')v.chats++
+        if(e.kind==='work')v.shifts++
+      }
+    }
+    v.closing=w.p[who].cash
+    if(minutes>=15)s.visit=v
   }
   function resume(book,now) {
     const minutes=book.paused?0:Math.min(10080,5*Math.max(0,Math.floor((now-book.savedAt)*book.away/1200000)))
-    if(minutes)game.advance(book.slots[book.active].world,minutes)
+    if(minutes)catchUp(book.slots[book.active],book.who,minutes)
     return minutes
   }
   function load(storage) {
     try{
-      const raw=storage().getItem(storageKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
+      const raw=storage().getItem(storageKey)??storage().getItem(courtKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
       if(raw===null)return {book:newBook(),elapsed:0}
       const book=decode(raw)
       const elapsed=resume(book,Date.now())
@@ -137,5 +185,5 @@
       return {book,elapsed:0,warning:'原存档无法读取，自动保存已停用。可导入备份，或在存档页重开。'}
     }
   }
-  Object.assign(game,{storageKey,slotNames,slot,validBook,validWorld,newBook,resume,load,decode})
+  Object.assign(game,{storageKey,slotNames,slot,rewind,validBook,validWorld,newBook,resume,load,decode})
 })(Bay)

@@ -15,6 +15,7 @@
     const value=e.ids[0]===id?e.change:e.ids[1]===id?e.other:undefined
     const links=showLinks?e.ids.slice(0,3).map(whoLink).join(''):''
     const extra=['loan','promise','wish','rain'].includes(e.kind)?button('readEvent','看现场'+ico('chevron'),e.id,'link'):
+      ['elected','pledge'].includes(e.kind)?button('press','查看周报','','link'):
       e.kind==='repay'?button('slips','查欠条','','link'):['ballot','petition'].includes(e.kind)?button('council','到议事厅','','link'):
       ['claim','case','judgment'].includes(e.kind)?button('court','查阅卷宗','','link'):''
     return `<article class="entry ${extra?'accent':''}">
@@ -71,7 +72,18 @@
       <p>今日收入 ${cash(d.cafe)} · 晚餐 ${d.meals} 份</p>
       ${button('enter','走进咖啡馆 '+ico('next'),'','primary wide pad')}</div>`
     if(k===STORE)action=`<div class="paper pad">全天营业 · 饭团 8 元<br>今天收入 ${cash(d.store)}</div>`
-    if(k===6)action=button('council','进入议事厅','','primary pad wide')+button('finance','查看市政账本','','secondary pad wide')
+    if(k===game.HALL)action=button('council','进入议事厅','','primary pad wide')+
+      button('press','河湾周报与选举','','secondary pad wide')+
+      button('court','查阅法庭案件','','secondary pad wide')+
+      button('finance','查看市政账本','','secondary pad wide')
+    const project=k===SHOP?game.active(w,'late'):k===game.PARK?game.active(w,'fair'):null
+    if(project){
+      const end=day(project.vote)+project.duration
+      const description=k===SHOP?'营业时间延长到至少 21:00。':'夜读会 18:00 亮灯，20:30 出门，21:15 到场的邻居交换图书。'
+      action+=`<div class="note pad"><b>${game.issues[project.kind].title}</b>
+        <p>${description}执行至第 ${end} 天。共拨款 ${cash(project.cost)}。</p>
+        ${button('past','查看表决与执行记录 '+ico('next'),w.civic.past.indexOf(project),'link')}</div>`
+    }
     return `<div class="row spread"><h2>${p.name}</h2>${button('allPlaces','全部地点','','link')}</div>
       <p class="fine pad">${types[p.type]} · ${p.about}</p>${action}
       <h3 class="pad">在这里 · ${inside.length}</h3>${here}
@@ -82,12 +94,12 @@
     const d=today(w)
     return `<div class="row spread"><h2>河湾快讯</h2><span class="tag">第 ${day(w.t)} 天</span></div>
       <div class="pad">${metrics([['居民',20],['在岗',w.p.filter(p=>p.action==='上班').length],['晚餐销量',d.meals]])}</div>
-      <div class="row pad">${button('finance','查看账本 '+ico('next'),'','link')+button('council','查看议事 '+ico('next'),'','link')}</div><hr>
-      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment'].includes(e.kind),null,32,true)}`
+      <div class="row pad">${button('finance','账本 '+ico('next'),'','link')+button('council','议事 '+ico('next'),'','link')+button('press','周报 '+ico('next'),'','link')}</div><hr>
+      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge'].includes(e.kind),null,32,true)}`
   }
   function renderPanel(reset=false){
     const w=ui.w
-    const top=ui.indoor?[['slips','欠条','paper'],['sky','雨伞','rain'],['diary','手记','history']]:
+    const top=ui.indoor?[['counter','柜台','cup'],['slips','欠条','paper'],['sky','雨伞','rain'],['diary','手记','history']]:
       [['person','居民','person'],['location','地点','place'],['news','动态','news']]
     paint($('tabs'),tabs('tab',top,ui.indoor?ui.cafeTab:ui.tab))
     const panel=ui.indoor?ui.notebook():ui.tab==='news'?news(w):

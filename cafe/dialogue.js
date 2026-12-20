@@ -3,6 +3,7 @@
   'use strict'
   const {people,places,C,L,A,HELPER,SHOP,day,stamp,clock}=g
   const topics=[
+    ['election','你选谁当代表？',/周报|选举|代表|改票|选谁|投给|当选|竞选/],
     ['hearing','津贴结清了吗？',/津贴|打卡|核对申请|法庭|判决|案件|裁决|补款/],
     ['today','今天过得怎样？',/今天|近况|还好吗|心情|开心|累|你好|在干嘛|最近/],
     ['work','工作还顺利吗？',/工作|上班|下班|晚班|排班|工资|收入|职业|请假|加班|薪水|上岗/],
@@ -27,6 +28,13 @@
     const p=w.p[i],d=people[i]
     const last=kind=>w.log.findLast(e=>e.ids.includes(i)&&e.kind===kind)
     const answer=(line,source,e)=>({line,source:(e?stamp(e.t)+' · ':'')+source})
+    if(k==='election'){
+      const report=w.week.archive.at(0)
+      const vote=report?report.votes[i]:g.election.vote(w,i)
+      const verb=report?'我投给了':'我现在倾向选'
+      return answer(verb+g.election.name(vote.choice)+'。'+g.election.describe(i,vote),
+        report?'第 '+report.issue+' 期选举 · 当时的记录':'当前意向 · 还没有开票')
+    }
     if(k==='hearing'){
       const own=[w.bench.pending,w.bench.live,...w.bench.closed].find(n=>n&&n.worker===i)
       if(own?.by)return answer(`第 ${day(own.in)} 天的申请已经结了。${own.award?'补了 '+own.award+' 元。':'两笔加起来正好，没少发。'}`,'本人的结案记录')

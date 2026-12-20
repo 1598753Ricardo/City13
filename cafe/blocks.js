@@ -263,9 +263,9 @@
       for(let j=6;j<tall-9;j+=17){
         if(j>=20){
           F(-k,j-4,k*2,1,'#bf855e');R(-l,j-4,l*2,1,'#9a6658')
-          for(let n=-k+6;n<k-6;n+=14)pane(F,n,j,8,11,'#724936',night&&rand(3))
+          for(let n=-k+6;n<k-6;n+=14)pane(F,n,j,8,11,'#724936',rand(3)&&night)
         }
-        for(let n=-l+5;n<l-6;n+=13)pane(R,n,j,7,10,'#62423f',night&&rand(4))
+        for(let n=-l+5;n<l-6;n+=13)pane(R,n,j,7,10,'#62423f',rand(4)&&night)
       }
       const dx=-14
       F(dx-2,0,14,19,'#74473a');F(dx,0,10,17,roof)

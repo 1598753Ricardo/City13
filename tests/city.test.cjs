@@ -1,7 +1,7 @@
 // No browser or package installation required: node --test tests/city.test.cjs
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-for(const module of ['people','memory','council','justice','model','book'])require('../cafe/'+module+'.js')
+for(const module of ['people','memory','election','council','justice','model','book'])require('../cafe/'+module+'.js')
 const g=globalThis.Bay
 const {at,C,L,A,HELPER}=g
 const until=(w,t)=>g.advance(w,t-w.t)
@@ -148,7 +148,10 @@ test('offline cap, pause, independent branch snapshots, restored memory and bad-
   assert.equal(g.resume(b,b.savedAt+864000000),10080)
   assert.deepEqual(base.world,initial)
   assert.deepEqual(b.slots[1].world,g.predict(b.slots[1].mark,10095))
-  b.slots[1].world=structuredClone(b.slots[1].mark)
+  assert.ok(g.validBook(b))
+  assert.equal(b.slots[1].visit.elections,1)
+  g.rewind(b.slots[1])
+  assert.ok(!Object.hasOwn(b.slots[1],'visit'))
   assert.equal(b.slots[1].world.story.nights.length,0)
   assert.equal(g.validBook(JSON.parse(JSON.stringify(b))),true)
   for(const corrupt of [null,{},'bad',[],{...b,slots:[]},{...b,who:20}]){

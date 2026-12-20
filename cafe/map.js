@@ -6,6 +6,7 @@
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let zoom=1,dx=0,dy=0,ratio=1,px=0,py=0,labels=true,follow=false
   let width=0,height=0,spots=[],drag=null,prev=0,elapsed=0
+  let visibleAt=()=>true
   const scene=game.surface(1,1),buffer=scene.getContext('2d')
   const important=[1,2,4,5,6,9,10,12]
   function resize(){
@@ -33,6 +34,14 @@
     const [u,v]=point(p,t),[x,y]=iso(u,v)
     if(p.trip)return [x+(p.i%3-1)*3,y-2]
     const group=ui.w.p.filter(q=>!q.trip&&q.at===p.at)
+    if(p.at===game.PARK&&group.length>=4){
+      const j=group.indexOf(p)
+      const ring=j<10?0:1
+      const count=ring?group.length-10:10
+      const a=(j%10+.5*ring)/count*2*Math.PI
+      const [u,v]=iso(2,14)
+      return [u+Math.cos(a)*(47-15*ring),v+Math.sin(a)*(24-10*ring)+4]
+    }
     const n=group.indexOf(p)-(group.length-1)/2
     const space=Math.min(16,59/group.length)
     return [x+n*space,y+n*space*.5-2]
@@ -58,11 +67,19 @@
   function overview(){dx=dy=0;zoom=1;follow=false;configure()}
   function markers(selected){
     const list=[],layer=$('pins'),landmark=ui.tab==='location'?ui.place:-1
+    const live=game.streetScene(ui.w)
+    const title=k=>{
+      if(k===game.PARK&&live.reading)return '公园夜读'
+      if(k===game.SHOP&&live.extra)return '延时营业'
+      if(k===game.HALL&&live.meeting)return '居民议事中'
+      if(k===game.HALL&&live.inCourt)return '法庭待审'
+      return places[k].name
+    }
     const base=important.filter(id=>id!==landmark)
     const custom=landmark>=0?places[landmark]:null
     if(custom){
       const [x,y]=iso(custom.x,custom.y,61)
-      list.push([x,y,custom.name,'site',custom.id,true])
+      list.push([x,y,title(custom.id),'site',custom.id,true])
     }else list.push([selected.x,selected.y-32,people[selected.id].name,'resident',selected.id,true])
     if(labels){
       for(const k of base){
@@ -70,7 +87,7 @@
         if(width<620&&zoom<1.4&&![5,6,12].includes(k))continue
         if(!custom&&!ui.w.p[selected.id].trip&&ui.w.p[selected.id].at===k)continue
         const [a,b]=iso(x,y,[0,68,51,0,53,52,90,0,0,56,48,0,34][k])
-        list.push([a,b,name,'site',k,false])
+        list.push([a,b,title(k),'site',k,false])
       }
     }
     const taken=[],bounds=$('invite').getBoundingClientRect()
@@ -91,10 +108,41 @@
     }
     while(layer.children.length>index)layer.lastElementChild.remove()
   }
+  function drawResident(b,s,selected){
+    const {x,y,id,p}=s,tx=Math.round(x),ty=Math.round(y)
+    // Clip the small actor rectangle along the exact eaves and branches in front of it.
+    const mask=new Path2D()
+    let clear=0
+    for(let v=ty-27;v<=ty+6;v++){
+      let start=tx-12
+      for(let u=tx-12;u<=tx+13;u++){
+        if(u<=tx+12&&visibleAt(u,v,y))continue
+        if(u>start){mask.rect(start,v,u-start,1);clear+=u-start}
+        start=u+1
+      }
+    }
+    const highlight=selected&&ui.tab!=='location'
+    if(!clear&&!highlight)return
+    buffer.save()
+    if(clear<850)buffer.clip(mask)
+    if(highlight){
+      b.ellipse(x,y,11,5,'#7c4528')
+      b.ellipse(x,y-1,10,4,'#ffce60')
+      b.ellipse(x,y-1,7,3,'#de972c')
+    }else b.ellipse(x,y,6,3,'#23344377')
+    const flip=p.trip?game.iso(...game.door(p.trip.to))[0]<x:id%2===1
+    person(b,id,x,y,{flip,walk:p.trip?Math.sin(elapsed*12):0,blink:(elapsed+id)%5<.14})
+    buffer.restore()
+    if(highlight&&!visibleAt(x,y-13,y)){
+      // The marker indicates a tracked person behind a facade, not a sprite on the roof.
+      b.ellipse(x,y-11,5,5,'#653716')
+      b.ellipse(x,y-11,3,3,'#ffdb76')
+    }
+  }
   function draw(){
     const w=ui.w
     if(ui.indoor){
-      game.room(room,w,ui.current,elapsed)
+      game.room(room,w,ui.cafeTab==='counter'?null:ui.current,elapsed)
       return
     }
     if(!width||!height)return
@@ -110,17 +158,9 @@
     const ox=Math.round(px/ratio),oy=Math.round(py/ratio)
     buffer.setTransform(1,0,0,1,ox,oy)
     const b=brush(buffer)
-    paintBay(b,w,elapsed)
-    for(const {x,y,id,p} of [...spots].sort((a,b)=>a.id===selected.id?1:b.id===selected.id?-1:a.y-b.y)){
-      const isActive=id===selected.id
-      if(isActive&&ui.tab!=='location'){
-        b.ellipse(x,y,11,5,'#7c4528')
-        b.ellipse(x,y-1,10,4,'#ffce60')
-        b.ellipse(x,y-1,7,3,'#de972c')
-      }else b.ellipse(x,y,6,3,'#23344377')
-      const flip=p.trip?game.iso(...game.door(p.trip.to))[0]<x:id%2===1
-      person(b,id,x,y,{flip,walk:p.trip?Math.sin(elapsed*12):0,blink:(elapsed+id)%5<.14})
-    }
+    visibleAt=paintBay(b,w,elapsed)
+    for(const s of [...spots].sort((a,b)=>a.id===selected.id?1:b.id===selected.id?-1:a.y-b.y))
+      drawResident(b,s,s.id===selected.id)
     if(w.shower>w.t){
       b.box(-ox,-oy,scene.width,scene.height,'#25355232')
       const r=game.rng(134)
@@ -136,6 +176,7 @@
     const u=(x-px)/ratio,v=(y-py)/ratio
     let target,dist=14
     for(const s of spots){
+      if(s.id!==ui.book.who&&!visibleAt(u,v,s.y))continue
       const d=Math.hypot(u-s.x,(v-s.y+11)*.75)
       if(d<dist){dist=d;target=['resident',s.id,people[s.id].name]}
     }

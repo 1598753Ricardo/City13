@@ -41,7 +41,12 @@
     const reason=w.p[HELPER].pay<42&&w.policy.close<21
     const previous=w.civic.past[0]
     let kind,author,text,names=[]
-    if(reason&&!active(w,'late')){
+    const mandate=g.election.priority(w,need)
+    if(mandate){
+      kind=mandate.kind;author=mandate.id
+      if(kind==='relief')names=need.map(p=>p.i)
+      text='谢谢大家推选我。'+mandate.quote+'今天请各位审议这项承诺。'
+    }else if(reason&&!active(w,'late')){
       kind='late';author=HELPER
       text=`昨天晨光只卖了 ${yesterday.meals} 份晚餐，我今天${w.p[HELPER].pay?'只剩半个晚班':'没排上班'}。我想试试开到九点，看看街上的人还来不来。`
     }else if(need.length&&(need.some(p=>p.rentDue>0)||previous?.kind!=='relief')){
@@ -135,6 +140,7 @@
     const why=m.passed?`支出 ${m.cost} 元。${outline(m).description}`:
       m.cost>w.treasury?'金库余额不足，没有拨款。':'未获全体居民过半支持，没有拨款。'
     g.record(w,'ballot',[m.author],`「${issues[m.kind].title}」${m.yes} 票赞成，${m.passed?'通过':'未通过'}。`,why,{place:HALL})
+    g.election.settle(w,m)
   }
   function fair(w,m){
     if(!active(w,'fair'))return

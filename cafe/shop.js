@@ -35,6 +35,7 @@
       ${s.evidence?button('evidence',ico('branch')+'如果他忘了呢？','','primary wide pad'):
       '<p class="fine pad">第二天 09:05，再来看看这笔账会不会改变他的选择。</p>'}
       ${s.slips.map(n=>slip(n,w.t)).join('')}
+      ${!s.reminder&&w.t<at(2,9)?button('remind','提醒林夏还钱','','secondary wide'):''}
       ${s.hideNote?'<p class="note">记忆实验开启。第二天 09:05 做决定时，陈远不会想起第一张欠条。实际债务仍保留。</p>':''}
       <div class="note">旧账里还夹着一张便条。阿敏上回借的 8 元，第一天 07:20 就还了。</div>`
   }
@@ -76,10 +77,45 @@
       ${!s.done?`<p class="fine pad">下一幕　${stamp(nextDate(ui.w).t)}</p>`:''}`
   }
   function notebook(){
+    if(ui.cafeTab==='counter')return counterNotes(ui.w)
     return ui.cafeTab==='sky'?rainNotes(ui.w):ui.cafeTab==='diary'?history():slips(ui.w)
+  }
+  function inShop(w) {return w.p.filter(p=>!p.trip&&p.at===game.SHOP)}
+  function counterNotes(w){
+    const d=game.today(w),here=inShop(w),orders=d.meals
+    const projection=orders>=7?'已经够排满六小时。':orders>=3?
+      `够排三小时，再卖 ${7-orders} 份就能排满。`:`还要卖 ${3-orders} 份才有三小时的班。`
+    return `<div class="row spread"><h2>今天的晨光</h2><small>07:00 – ${game.closing(w)}:00</small></div>
+      <div class="pad">${ui.metrics([['收款',cash(d.cafe)],['晚餐',d.meals],['早餐',d.breakfast]])}</div>
+      <div class="note pad">温言今天排班 ${d.shift} 小时。明天的班看今天的晚餐销量，${projection}</div>
+      <h3 class="pad">在店里 · ${here.length}</h3>
+      ${here.map(p=>ui.personRow(p.i)).join('')||'<p class="fine">暂时没有居民在这里。</p>'}
+      <hr><h3>今日小票</h3>
+      ${ui.events(w,e=>day(e.t)===day(w.t)&&e.place===game.SHOP&&(e.kind==='meal'||e.kind==='loan'&&e.change<0),null,25,true)}`
+  }
+  function counterView(w){
+    const here=inShop(w),working=here.filter(p=>p.action==='上班')
+    const lit=game.streetScene(w).lit
+    const until=game.closing(w)
+    const status=lit?'营业中':w.t%1440<420?'开门前':'已打烊'
+    const shift=working.length?working.map(p=>people[p.i].name).join('和')+'正在值班。':'这会儿没有居民在柜台值班。'
+    const eating=here.filter(p=>p.action==='吃晚餐')
+    const line=eating.length?eating.slice(0,3).map(p=>people[p.i].name).join('、')+
+      (eating.length>3?'等 '+eating.length+' 人':'')+'正在吃晚餐。':
+      lit?`门口写着今天 ${until}:00 打烊。`:'门外还留着一盏小灯。'
+    const title=lit?'柜台此刻':'门口的招牌'
+    $('room').setAttribute('aria-label',`${stamp(w.t)} · 晨光咖啡${status}，${here.length} 位居民在场。`)
+    $('paper').hidden=true
+    document.querySelectorAll('.canopy').forEach(el=>el.hidden=true)
+    const later=w.t%1440>=960&&w.t%1440<1260
+    paint($('storyText'),`<div class="row spread"><h2>${title}</h2><small>${stamp(w.t)} · ${status}</small></div>
+      <p>${shift}${line}</p>
+      <div class="row">${w.story.done?button('finale','三日回顾','','secondary'):button('live','回到故事','','secondary')}
+      ${button('dinner',later?'看十分钟后':w.t%1440>=1260?'到明天傍晚':'到今天傍晚','','primary')}</div>`)
   }
   function showShop(){
     const {w,current:n}=ui,s=w.story
+    if(ui.cafeTab==='counter')return counterView(w)
     const viewing=ui.scene!==-1
     const pending=!viewing&&firstRain(w)
     const next=nextDate(w)

@@ -94,7 +94,7 @@
     return c
   }
   function island(dark) {
-    const c=surface(968,612),ctx=c.getContext('2d')
+    const c=surface(968,612),ctx=c.getContext('2d',{willReadFrequently:true})
     ctx.translate(484,112)
     const b=brush(ctx),{base,house,tree,block}=painter(b,dark)
     for(let j=4;j>0;j--){
@@ -107,12 +107,107 @@
         tree(-.59,k,.55+(k%4)*.08,k%2);tree(k,-.59,.66+(k%3)*.08,k%2)
       }
     }
-    for(const lot of order)house(lot)
+    // Render each row once. Its opaque pixels remember the depth of that street.
+    // Moving residents can then pass behind roofs without rasterising the lots again.
+    const city=surface(c.width,c.height),out=city.getContext('2d')
+    const depths=new Uint16Array(c.width*c.height)
+    out.drawImage(c,0,0)
+    for(let row=4;row<=28;row+=4){
+      ctx.clearRect(-484,-112,c.width,c.height)
+      for(const lot of order)if(lot.x+lot.y===row)house(lot)
+      const top=112+row*12-100
+      const strip=ctx.getImageData(0,top,c.width,145).data
+      for(let j=3,i=top*c.width;j<strip.length;j+=4,i++){
+        if(strip[j]>160)depths[i]=row*12
+      }
+      out.drawImage(c,0,0)
+    }
+    ctx.clearRect(-484,-112,c.width,c.height)
     for(let k=0;k<16;k+=1){
       if(Math.abs(k-3)>1&&Math.abs(k-11)>1&&k%4!==0)tree(k,16.6,.65,k%3===0?2:1)
       if(k%4)tree(16.57,k,.57,k%2)
     }
-    return c
+    out.drawImage(c,0,0)
+    function inFront(x,y,foot){
+      const u=Math.floor(x)+484,v=Math.floor(y)+112
+      return u<0||u>=c.width||v<0||v>=c.height||depths[u+c.width*v]<=foot+2
+    }
+    return {city,inFront}
+  }
+  // Lighting and physical signs follow the active resolution, not the proposal date.
+  function streetScene(w){
+    const t=w.t%1440,late=game.active(w,'late'),fair=game.active(w,'fair')
+    return {
+      lit:t>=420&&t<game.closing(w)*60,
+      extra:!!late&&t>=1080&&t<game.closing(w)*60,
+      reading:!!fair&&t>=1080&&t<1320,
+      meeting:!!w.civic.session,
+      inCourt:!!w.bench.live
+    }
+  }
+  function signs(b,w,time,dark){
+    const {box,line,glow,ellipse,poly}=b
+    const state=streetScene(w),minute=w.t%1440
+    // Clock tower hands move with the city time.
+    const [tx,ty]=iso(9.92,5.82,74)
+    const cx=tx-5,cy=ty+15
+    ellipse(cx,cy,5,6,dark?'#ffd984':'#fff2c9')
+    for(const [len,period] of [[3,720],[5,60]]){
+      const angle=minute/period*2*Math.PI
+      line(cx,cy,cx+Math.sin(angle)*len,cy-Math.cos(angle)*len,'#41343f')
+    }
+    if(state.meeting||state.inCourt){
+      const color=state.inCourt?'#ab492f':'#356a52'
+      for(const x of [-1,1]){
+        const [u,v]=iso(10,6,15)
+        box(u+29*x,v-11,1,19,'#593f37')
+        box(u+29*x-3,v-15,7,10,color)
+        box(u+29*x-2,v-13,5,1,'#ffe298')
+        box(u+29*x-1,v-10,3,2,'#ffe298')
+      }
+    }
+    const [x,y]=iso(5.92,6.71,2)
+    // Lower storefront shutter when the café is closed.
+    if(!state.lit){
+      for(let j=0;j<6;j++)line(x+3,y-4-j*2,x+18,y+3-j*2,j%2?'#56434a':'#75594c',2)
+      box(x-14,y-9,10,5,'#422e39')
+      box(x-12,y-7,6,1,'#ec8767')
+    }else if(dark||state.extra){
+      glow(x+7,y-9,25,'#ffa72f91')
+      for(let j=0;j<4;j++){
+        const u=x+j*5+2,v=y-10+j*2
+        box(u,v,3,5,'#ffd681')
+        box(u+1,v,1,4,'#fff2ae')
+      }
+      if(state.extra){
+        for(let j=0;j<3;j++){
+          const a=x+53-j*10,c=y-8+j*5
+          box(a,c-10,1,11,'#553534')
+          glow(a,c-10,12,'#ffc54896')
+          ellipse(a,c-10,2,3,'#ffe689')
+        }
+      }
+    }
+    if(state.reading){
+      const [u,v]=iso(2,14,0)
+      for(const dir of [-1,1]){
+        box(u+dir*38,v-34,2,41,'#593d37')
+        for(let k=0;k<4;k++){
+          const a=u+dir*k*10,c=v-23-k*k*.7
+          line(a,c,a+10*dir,v-23-(k+1)*(k+1)*.7,'#322437')
+          const bright=Math.sin(time*2+k)>.1
+          glow(a,c+4,bright?19:14,'#ff9e3d8c')
+          box(a-2,c+2,5,6,k%2?'#f38142':'#fbb752')
+          box(a-1,c+3,3,3,'#fff6b9')
+        }
+      }
+      // Open books around the fountain.
+      for(const dx of [-23,23]){
+        box(u+dx-9,v+8,18,3,'#6b3d27')
+        poly([[u+dx-8,v+4],[u+dx,v+5],[u+dx+8,v+4],[u+dx+7,v+9],[u+dx-7,v+9]],'#fbe2a4')
+        box(u+dx,v+5,1,4,'#b7875e')
+      }
+    }
   }
   const cache={}
   function paintBay(b,w,time) {
@@ -136,12 +231,13 @@
     ctx.drawImage(sprites.shore,-830,-470)
     boat(b,-258+Math.sin(time*.044)*37,366+Math.sin(time*1.5)*2,0)
     boat(b,293+Math.sin(time*.035)*48,346+Math.cos(time*1.7)*2,1)
-    ctx.drawImage(sprites.island,-484,-112)
+    ctx.drawImage(sprites.island.city,-484,-112)
     const mist=ctx.createLinearGradient(0,-158,0,24)
     mist.addColorStop(0,dark?'#1e385ffe':'#b9e1dafe')
     mist.addColorStop(1,'#cfebd700')
     box(-980,-950,1960,980,mist)
     for(const id of [5,9,10,3]){
+      if(id===game.SHOP&&!streetScene(w).lit)continue
       const h=id===9?62:id===3?68:51
       const [x,y]=iso(places[id].x+.18,places[id].y-.55,h)
       for(let i=0;i<5;i++){
@@ -166,6 +262,8 @@
       }
       ctx.restore()
     }
+    signs(b,w,time,dark)
+    return sprites.island.inFront
   }
-  Object.assign(game,{paintBay})
+  Object.assign(game,{paintBay,streetScene})
 })(Bay)

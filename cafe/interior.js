@@ -152,7 +152,7 @@
   function room(ctx,w,scene,time) {
     const b=brush(ctx),{box,poly,line,ellipse,glow}=b
     const t=scene?.t??w.t,d=game.day(t),{dark}=sky(t)
-    const n=w.story.nights.find(r=>r.day===d&&t%1440>=1240)
+    const n=w.story.nights.find(r=>r.day===d&&t%1440>=1240&&(scene||t%1440<1275))
     const outcome=n?.done&&t%1440>=1260
     const visitors=scene?scene.people:w.p.filter(p=>!p.trip&&p.at===game.SHOP).map(p=>p.i)
     vista(b,t,time,dark)
@@ -197,8 +197,8 @@
       const x=180+(i*35+time*4)%253,y=(i*67+time*3)%175
       box(x,y,1,1,'#ffe4a686')
     }
-    const hasChen=visitors.includes(game.C)
-    if(hasChen)person(b,game.C,147,157,{scale:3,blink:time%4.8<.16,offer:true})
+    const staff=scene?game.C:visitors.find(i=>game.people[i].work===game.SHOP&&w.p[i].action==='上班')
+    if(staff!==undefined&&visitors.includes(staff))person(b,staff,147,157,{scale:3,blink:time%4.8<.16,offer:true})
     box(0,147,207,63,ink);box(0,154,201,50,'#603437')
     for(let i=0;i<11;i++){
       box(i*18,155,16,48,'#864637');box(i*18,155,2,48,'#a45739')
@@ -224,7 +224,7 @@
     box(160,132,22,7,'#fff0b6');box(162,130,19,7,'#fff6d1')
     box(164,132,11,1,oak);box(164,134,8,1,oak)
     if(sky(t).dark)glow(120,100,114,'#f4a24a15')
-    visitors.filter(i=>i!==game.C).slice(0,4).forEach((i,j)=>{
+    visitors.filter(i=>i!==staff).slice(0,4).forEach((i,j)=>{
       const x=[232,279,102,54][j],y=[196,209,219,212][j]
       ellipse(x,y+1,20,4,'#311f3488')
       person(b,i,x,y,{scale:3,flip:j<2,blink:(time+i*.9)%4<.16,offer:j===0})
@@ -243,6 +243,10 @@
     }
     box(355,195+bob,2,1,'#8d4831');box(361,198,19,2,'#ffd787')
     pot(b,10,208,1.85,111)
+    if(!scene&&!game.streetScene(w).lit){
+      box(0,0,448,236,'#131d446e')
+      glow(119,34,60,'#efa44964')
+    }
   }
   const birch='#ffda79'
   Object.assign(game,{room})

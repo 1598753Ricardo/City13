@@ -5,6 +5,12 @@
   const modal=$('modal')
   const compact=()=>matchMedia('(max-width:760px), (max-aspect-ratio:1/1) and (max-width:1024px)').matches
   let tick=0,last=performance.now(),hiddenAt=0
+  function returnNotice(minutes){
+    if(minutes>=15){
+      $('date').classList.add('returned')
+      toast('欢迎回来。点上方时钟，查看离开时发生的事。')
+    }
+  }
   function persist(){
     if(ui.warning)return
     ui.book.savedAt=Date.now()
@@ -38,8 +44,9 @@
     document.querySelectorAll('[data-do="speed"]').forEach(el=>{
       el.setAttribute('aria-pressed',String(+el.dataset.v===b.speed&&!b.paused))
     })
-    $('chapter').textContent=w.story.done?' · 三日回顾':` · 第 ${day(w.t)} 天`
-    $('headline').textContent=w.story.notes.at(-1).title
+    $('chapter').textContent=w.story.done?' · '+(game.streetScene(w).lit?'营业中':'已关店'):` · 第 ${day(w.t)} 天`
+    $('headline').textContent=w.story.done?'今晚卖出 '+game.today(w).meals+' 份套餐':w.story.notes.at(-1).title
+    $('press').title=w.week.count?'河湾周报 · 第 '+w.week.count+' 期':'河湾周报 · 第 '+day(w.week.next)+' 天开票'
     $('council').classList.toggle('pending',!!w.civic.session)
     $('council').title=w.civic.session?'正在审议 · '+game.issues[w.civic.session.kind].title:'下次议事 · '+stamp(w.civic.next)
     $('court').classList.toggle('pending',!!w.bench.live)
@@ -47,7 +54,7 @@
     if(ui.indoor)ui.showShop()
     ui.renderPanel(reset)
     ui.map.draw()
-    ui.sound.volume(w.shower>w.t||ui.indoor&&ui.current?.t%1440===1260&&w.story.nights[day(ui.current.t)-1]?.weather)
+    ui.sound.volume(w.shower>w.t||ui.indoor&&ui.cafeTab!=='counter'&&ui.current?.t%1440===1260&&w.story.nights[day(ui.current.t)-1]?.weather)
     alertSave()
   }
   function hold(){
@@ -80,18 +87,19 @@
     if(compact())window.scrollTo({top:0})
   }
   function advance(minutes,manual=false){
-    const n=ui.w.story.notes.length
+    const n=ui.w.story.notes.length,edition=ui.w.week.count
     const before=ui.w.civic.session,previous=ui.w.civic.past.at(0),lawsuit=ui.w.bench.live
     if(manual)hold()
     game.advance(ui.w,minutes)
     ui.scene=-1
     if(ui.w.story.notes.length>n){
       ui.sound.bell(523)
-      if(ui.indoor)ui.cafeTab=ui.current.t%1440>=1200?'sky':'slips'
+      if(ui.indoor&&ui.cafeTab!=='counter')ui.cafeTab=ui.current.t%1440>=1200?'sky':'slips'
     }
     if(!modal.open&&ui.w.civic.session!==before&&ui.w.civic.session)toast('议事厅收到新提案 · '+game.issues[ui.w.civic.session.kind].title)
     if(!modal.open&&previous!==ui.w.civic.past.at(0))toast('居民已完成投票，去议事厅查看结果。')
     if(!modal.open&&!lawsuit&&ui.w.bench.live)toast('巡回法庭收到新申请，明晚六点前可接手。')
+    if(!modal.open&&edition!==ui.w.week.count)toast('河湾周报出刊了 · '+game.election.name(ui.w.week.archive[0].winner)+'当选代表。')
   }
   function restore(){
     hold();changeView(false)
@@ -128,6 +136,39 @@
       case 'ask':ui.ask(value);return
       case 'polish':ui.polish();return
       case 'finance':ui.finance();return
+      case 'agenda':
+        $('date').classList.remove('returned')
+        game.agenda();return
+      case 'dayAhead':
+      case 'attend':{
+        const entries=game.calendar(w)
+        const row=entries.find(r=>r.key===value)
+        if(action==='attend'&&!row)return
+        const target=row?Math.max(w.t,row.t):w.t+1440
+        if(target>w.t){
+          const skipped=entries.filter(r=>r.end<=target&&r.key!=='press')
+          const warning=skipped.length?'将错过'+skipped.map(r=>r.title).join('、')+'，由居民自行处理。':''
+          if(!confirm('推进全城到'+stamp(target)+'并暂停？'+warning))return
+          advance(target-w.t,true)
+          changeView(false)
+          persist();render(true)
+        }
+        if(!row){game.agenda();return}
+        if(row.action==='enter'){close();goScene();persist();render(true);return}
+        dispatch(row.action);return
+      }
+      case 'press':ui.press();return
+      case 'pollDay':{
+        if(!confirm('推进整座城市到'+stamp(w.week.next)+'？期间居民自行生活、投票，逾期案件由代理审理员结算。'))return
+        advance(w.week.next-w.t,true)
+        changeView(false);persist();render(true);ui.press();return
+      }
+      case 'compareWeek':
+        ui.branch()
+        $('length').value='7'
+        $('value').value=ui.slot.mark.policy.close===16?'20':'16'
+        ui.simulate()
+        return
       case 'council':ui.council();return
       case 'court':ui.court();return
       case 'verdict':ui.court(n);return
@@ -202,7 +243,18 @@
         ui.tab='location';ui.place=n;ui.map.stop()
         save=false;break
       case 'allPlaces':ui.place=null;save=false;break
-      case 'enter':goScene();break
+      case 'enter':
+        goScene()
+        if(w.story.done)ui.cafeTab='counter'
+        break
+      case 'dinner':{
+        const m=w.t%1440
+        const delta=m>=960&&m<1260?10:(m>=1260?1440:0)+1020-m
+        if(delta>60&&!confirm('整座城市将一起走到'+stamp(w.t+delta)+'，期间未处理的事情会自动发展。确定继续？'))return
+        advance(delta,true)
+        ui.cafeTab='counter'
+        break
+      }
       case 'scene':goScene(n);break
       case 'readEvent':{
         const i=w.story.notes.findIndex(e=>e.ref===n)
@@ -249,7 +301,7 @@
         ui.slot.mark=structuredClone(w);toast('已标记 '+stamp(w.t));break
       case 'rewind':
         if(!confirm('回到'+stamp(ui.slot.mark.t)+'？当前时间线在此之后的进度会被覆盖，其他时间线保留。'))return
-        ui.slot.world=structuredClone(ui.slot.mark)
+        game.rewind(ui.slot)
         restore();toast('已回到标记。');break
       case 'activate':
         if(!b.slots[n])return
@@ -283,7 +335,8 @@
         if(steps){
           tick%=2000
           advance(steps*5)
-          persist();render()
+          if(Date.now()-ui.book.savedAt>=1500)persist()
+          render()
         }
         ui.fraction=tick/2000
       }
@@ -298,7 +351,7 @@
     }else if(hiddenAt){
       if(!ui.warning&&!modal.open&&!ui.book.paused){
         const advanceBy=game.resume(ui.book,Date.now())
-        if(advanceBy)toast('离开时过去了 '+advanceBy+' 个城内分钟。')
+        returnNotice(advanceBy)
       }
       hiddenAt=0;last=performance.now()
       persist();render()
@@ -320,6 +373,7 @@
     if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest('input,select,textarea'))return
     if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();dispatch('pause')}
     if(e.code==='KeyH')dispatch('hour')
+    if(e.code==='KeyT')dispatch('agenda')
     if(e.code==='KeyC')dispatch(ui.indoor?'leave':'enter')
     if(e.key==='Escape'&&ui.indoor)dispatch('leave')
   })
@@ -333,6 +387,6 @@
     }
   })
   ui.map.init();render(true);persist()
-  if(ui.elapsed)toast(`离开时城市走过 ${ui.elapsed} 分钟。打开「动态」看看近况。`)
+  returnNotice(ui.elapsed)
   requestAnimationFrame(frame)
 })(Bay)

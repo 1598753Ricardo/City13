@@ -12,6 +12,7 @@
   function record(w,kind,ids,text,why='',data={}) {
     const e={id:++w.seq,t:w.t,kind,ids,text,why,...data}
     w.log.push(e)
+    game.election.note(w,e)
     // Journal details roll over independently from durable memories, loans and witness statements.
     if(w.log.length>560)w.log.splice(0,40)
     return e
@@ -75,7 +76,7 @@
     game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:4,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,
+    const w={version:5,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),
       p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
@@ -125,7 +126,7 @@
       dest=STORE
       why=`还记得${game.stamp(memory.time)} 看到的门牌，${memory.close} 点打烊，今天直接买饭团。`
     }else why=`扣掉 ${price} 元餐费还能留够房租和备用金，去晨光吃份热的。`
-    record(w,'plan',[p.i],`${people[p.i].name}想去${places[dest].name}。`,why,{place:dest})
+    record(w,'plan',[p.i],`${people[p.i].name}想去${places[dest].name}。`,why,{place:dest,detour:affordable&&dest===STORE})
     if(dest===p.at)eat(w,p,m)
     else travel(w,p,dest,'买晚餐')
   }
@@ -138,7 +139,7 @@
       if(m>=hour*60||!affordable){
         const closed=m>=hour*60
         record(w,'miss',[p.i],`${people[p.i].name}改去买饭团。`,closed?
-          `晨光已经打烊，记住门牌上的 ${hour}:00。`:'到店时补贴或价格变了，重新算了一下预算。',{place:SHOP})
+          `晨光已经打烊，记住门牌上的 ${hour}:00。`:'到店时补贴或价格变了，重新算了一下预算。',{place:SHOP,closed})
         feeling(p,-3)
         travel(w,p,STORE,'买晚餐')
         return
@@ -239,6 +240,7 @@
       if(m>=960&&m<1320)chat(w)
       game.civicTick(w)
       game.justiceTick(w)
+      game.election.closePoll(w)
     }
     return w
   }

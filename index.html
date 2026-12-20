@@ -13,7 +13,7 @@
   <header class="mast">
     <div class="logo"><img src="cafe/bay.svg" width="42" height="40" alt=""><h1>第十三号城市</h1><span id="lineName">河湾区</span></div>
     <div class="clockwork">
-      <div id="date"><i data-icon="sun"></i><span id="day">第 1 天</span><b id="now">08:20</b></div>
+      <button data-do="agenda" id="date" title="河湾日历 · 回城记录（T）"><i data-icon="sun"></i><span id="day">第 1 天</span><b id="now">08:20</b><span class="down" aria-hidden="true">▾</span></button>
       <div class="transport">
         <button id="pause" data-do="pause" aria-label="暂停" title="暂停 / 继续（空格）"><i data-icon="pause"></i></button>
         <button data-do="speed" data-v="1" aria-label="正常速度">1×</button>
@@ -23,6 +23,7 @@
       </div>
     </div>
     <div class="utility">
+      <button data-do="press" id="press" title="河湾周报与选举" aria-label="河湾周报与选举"><i data-icon="news"></i><span>周报</span></button>
       <button id="saves" data-do="saves" aria-label="存档管理"><i data-icon="save"></i><span id="saved">存档</span></button>
       <button data-do="sound" id="sound" title="环境音" aria-label="环境音" aria-pressed="false"><i data-icon="quiet"></i></button>
       <button data-do="guide" aria-label="玩法与快捷键" title="怎么玩"><i data-icon="help"></i></button>
@@ -82,6 +83,7 @@
   <noscript>请开启 JavaScript 后打开此页，游戏无需联网。</noscript>
   <script src="cafe/people.js"></script>
   <script src="cafe/memory.js"></script>
+  <script src="cafe/election.js"></script>
   <script src="cafe/council.js"></script>
   <script src="cafe/justice.js"></script>
   <script src="cafe/model.js"></script>
@@ -97,6 +99,8 @@
   <script src="cafe/shop.js"></script>
   <script src="cafe/windows.js"></script>
   <script src="cafe/hall.js"></script>
+  <script src="cafe/press.js"></script>
+  <script src="cafe/agenda.js"></script>
   <script src="cafe/court.js"></script>
   <script src="cafe/conversation.js"></script>
   <script src="cafe/app.js"></script>

@@ -1,5 +1,6 @@
 """Exercise the actual offline desktop and phone UIs, with a fresh Edge profile."""
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -13,6 +14,11 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(channel='msedge')
     context = browser.new_context(offline=True, viewport={'width': 1440, 'height': 900})
     page = context.new_page()
+    # Never spend real time waiting for city ticks. Drive the actual 20× control
+    # with a paused browser clock, then jump directly to each story milestone.
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    page.clock.install(time=start)
+    page.clock.pause_at(start+timedelta(seconds=1))
     page.set_default_timeout(6500)
     page.on('pageerror', lambda error: errors.append(error.stack))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
@@ -58,8 +64,13 @@ with sync_playwright() as pw:
 
     visible('#panel .profile')
     snap('river')
-    expect(page.locator('#now')).not_to_have_text('08:20')
+    assert phase()==500
+    click('speed',20)
+    page.clock.fast_forward(110)
+    assert phase()==505,phase()
     pause()
+    page.clock.fast_forward(60000)
+    assert phase()==505
     check()
     click('zoom', 1)
     click('zoom', -1)
@@ -129,7 +140,7 @@ with sync_playwright() as pw:
     assert w() == finished
     check()
     snap('night')
-    print('PASS live clock, map, roster, receipt, reminder, three nights and replay')
+    print('PASS virtual clock at 20x, pause, map, roster, receipt, reminder, three nights and replay')
 
     click('branch')
     page.select_option('#value', '20')

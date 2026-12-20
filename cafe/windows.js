@@ -70,10 +70,11 @@
       <div><h3>跟住一个人</h3><p>点地图上的小人或打开居民名册。点他的所在位置可跟随行走，点建筑能看到谁在那里。拖动画面，滚轮缩放。</p></div>
       <div><h3>走进晨光咖啡</h3><p>进店先暂停，点欠条或看三夜的雨。按「到下一幕」时，整座城会一起前进。关店后陈远也会回到门口做实验。你可以保持沉默。</p></div>
       <div><h3>改一条规则</h3><p>在城市账本里调整房租、套餐补贴与打烊时间。营业额变化会影响温言的晚班。想保留当前结果，可以到时间实验建立分支。</p></div>
-      <div><h3>时间与按键</h3><p>正常速度约每两秒过五分钟。空格暂停或继续，H 前进一小时，C 进出咖啡馆，Esc 关闭窗口。打开对话框期间暂停计时，关闭后恢复。</p></div>
+      <div><h3>时间与按键</h3><p>点顶部时钟或按 T 查看日历，能赶到开庭、议事和开票时刻。正常速度约每两秒过五分钟。空格暂停或继续，H 前进一小时，C 进出咖啡馆，Esc 关闭窗口。打开对话框期间暂停计时，关闭后恢复。</p></div>
       <div><h3>听市民表决</h3><p>第四天起，点议事厅查看谁递了提案。19:30 居民自己投票，点头像听他们解释。打开时间实验能比较不同政策带来的长期影响。</p></div>
       <div><h3>核对延时津贴</h3><p>第五天起，法庭定期受理分账核对申请。调取考勤和两笔流水，再按事发当天的公约签发裁决。</p></div>
-      <small>20 位居民 · 本地规则模拟 · 河湾区 0.4</small>
+      <div><h3>读河湾周报</h3><p>每七天街坊选一次代表。点周报，试算两种打烊时间，挑一位改票的人看他这周在意什么。当选人优先提交一次提案，居民再表决。</p></div>
+      <small>20 位居民 · 本地规则模拟 · 河湾区 0.5</small>
       <div class="row">${button('enter','去看第一张欠条','','primary')+button('roster','选一位居民')}</div>
       </div>`)
   }
@@ -124,7 +125,9 @@
     paint($('report'),`<hr><h3>${diffRows.length} 人的生活记录有变化</h3>
       <p class="fine">${stamp(start.t)} 到 ${stamp(a.t)}。两边保持相同的随机序列和初始状态。</p>
       ${k==='memory'?'<p class="note">只影响第二天 09:05 陈远能否想起第一张欠条。钱包、真实债务和其余记忆保持不变。</p>':''}
-      <table><thead><tr><th>${labels[k]}</th><th>原条件</th><th>新条件</th></tr></thead><tbody>${values.join('')}</tbody></table>
+      ${ui.comparison(a,b,start.t)}
+      <details data-id="economy" ${ui.voteCompare?'':'open'}><summary>账本对照 · ${labels[k]}</summary>
+      <table><thead><tr><th>项目</th><th>原条件</th><th>新条件</th></tr></thead><tbody>${values.join('')}</tbody></table></details>
       <div class="controls pad">${field('target','写入时间线',targets,targets.find(([i])=>!ui.book.slots[i])?.[0]??targets[0][0])}
         ${field('moment','从哪里接手',[['start','改动的时刻'],['end','推演结束时']],'start')}
         ${button('adopt','进入分支','','primary')}</div>
@@ -132,6 +135,10 @@
       <h3>第一处可见差异</h3>
       <p class="fine">比较整个推演时段的个人手记、期末余额、欠租和心情。</p>
       ${diffRows.join('')||'<div class="empty">这次两边生活记录一致。试试提前打烊。</div>'}`)
+    if($('compareVoter'))$('compareVoter').onchange=e=>{
+      const {x,y}=ui.voteCompare
+      paint($('ballotPair'),ui.side(x,y,+e.target.value))
+    }
   }
   function branch(){
     ui.proposal=null
