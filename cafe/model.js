@@ -43,12 +43,13 @@
       {rent:'明早六点按新标准收取。',close:'到店后才能看见新时间，已经出门的人可能扑空。',voucher:'到店用餐时从市政金库逐笔拨付，余额不足时恢复原价。'}[key],{key,old,value:v})
     return true
   }
+  function shiftHours(demand){return demand>=7?6:demand>=3?3:0}
   function schedule(w) {
     const prev=today(w)
     const d=day(w.t)
     // A fixed day shift is paid by the owner. Only dinner receipts fund the flexible shift.
     const demand=prev?prev.meals:9
-    const hours=demand>=7?6:demand>=3?3:0
+    const hours=shiftHours(demand)
     w.days.push({day:d,cafe:0,breakfast:0,meals:0,store:0,subsidy:0,wages:0,rent:0,missed:0,shift:hours,
       levy:0,civicCost:0,aid:0,readers:0})
     if(w.days.length>14)w.days.shift()
@@ -76,7 +77,7 @@
     game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:5,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),
+    const w={version:6,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
       p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
@@ -117,6 +118,7 @@
   function dinner(w,p,m){
     if(p.attempted||p.trip)return
     p.attempted=true
+    if(w.market.live&&game.cart.offer(w,p))return
     const {price,memory,affordable}=wishForDinner(w,p)
     let dest=SHOP,why
     if(!affordable){
@@ -237,6 +239,7 @@
       if(m===0)schedule(w)
       for(const p of w.p)activity(w,p,m,day(w.t))
       game.play(w)
+      if(w.market.live||w.market.permit?.enabled)game.cart.tick(w)
       if(m>=960&&m<1320)chat(w)
       game.civicTick(w)
       game.justiceTick(w)
@@ -268,5 +271,5 @@
     for(const [k,v] of Object.entries(policy))changePolicy(world,k,v)
     return advance(world,delta)
   }
-  Object.assign(game,{record,bond,sale,travel,policyFields,policyLabel,today,changePolicy,create,wishForDinner,advance,predict,experiment})
+  Object.assign(game,{record,bond,sale,travel,policyFields,policyLabel,today,shiftHours,changePolicy,create,wishForDinner,advance,predict,experiment})
 })(Bay)

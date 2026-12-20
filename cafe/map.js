@@ -69,6 +69,7 @@
     const list=[],layer=$('pins'),landmark=ui.tab==='location'?ui.place:-1
     const live=game.streetScene(ui.w)
     const title=k=>{
+      if(k===ui.w.market.live?.site)return '晚风小摊'
       if(k===game.PARK&&live.reading)return '公园夜读'
       if(k===game.SHOP&&live.extra)return '延时营业'
       if(k===game.HALL&&live.meeting)return '居民议事中'
@@ -159,6 +160,10 @@
     buffer.setTransform(1,0,0,1,ox,oy)
     const b=brush(buffer)
     visibleAt=paintBay(b,w,elapsed)
+    if(w.market.live){
+      const [x,y]=iso(...game.door(w.market.live.site))
+      game.stallArt.tinyCart(b,x-20,y-12,elapsed)
+    }
     for(const s of [...spots].sort((a,b)=>a.id===selected.id?1:b.id===selected.id?-1:a.y-b.y))
       drawResident(b,s,s.id===selected.id)
     if(w.shower>w.t){

@@ -1,0 +1,165 @@
+/* The cart is a separate play surface; the district underneath keeps the same clock. */
+#market{right:20px;top:20px;border:1px solid #884c30;background:#71392c;color:#fff3c8;text-align:left;gap:12px;min-height:66px;padding:9px 12px;border-radius:12px}
+#market:hover{background:#914630}
+#market small{color:#ffe2a4;display:block;font-size:12px}
+#market strong{display:block;font:800 17px/1.55 var(--serif);letter-spacing:.04em}
+#cartIcon{width:48px;height:40px}
+#cartGame{width:min(1140px,96vw);max-height:96dvh;border:1px solid #362627;background:#fff8e8;box-shadow:0 12px 70px #1914214f}
+#cartGame::backdrop{background:#132226ad;backdrop-filter:blur(5px)}
+#cartGame>header{background:#432d2c;color:#ffe5ae;flex-shrink:0;padding:12px 22px;gap:14px;border-bottom:3px solid #e99e4d}
+#cartGame>header h2{font-size:21px}
+#cartGame>header strong{font:700 17px var(--num);color:#ffcf7f;margin-left:auto}
+#cartGame>header button{background:#ffffff16;color:#ffdfb6}
+#cartGame>header button:hover{background:#ffffff35}
+#cartBody{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49462 transparent}
+#cartBody :is(h2,h3,h4){color:#493029}
+#cartBody h2{font-weight:800}
+#cartBody h4{font-size:15px;margin:14px 0 6px}
+#cartBody small{display:block}
+#cartBody .primary{background:#ad4226;color:#fff5d3;box-shadow:0 2px 0 #713122;min-height:43px}
+#cartBody .primary:enabled:hover{background:#94381d}
+#cartBody .primary:disabled{opacity:.6}
+.cartGrid,.serviceGrid{display:grid;grid-template-columns:minmax(0,1.91fr) minmax(292px,1fr)}
+.menuMap,.supplies,.rail,.prep{padding:19px 23px;min-width:0}
+.menuMap>.fine{margin:5px 0 12px}
+.cartNav,.options,.pickQuest,.stepper{display:flex;align-items:center;gap:7px}
+.soft{font-size:13px;color:#514736;padding:5px 7px}
+.soft svg{width:16px}
+.cartMap{position:relative;background:#7ac3c1;border:2px solid #7d6846;border-radius:9px;overflow:hidden}
+#cartMap{width:100%;height:auto;display:block}
+.siteFlag{position:absolute;transform:translate(-50%,-100%);display:block;border:1px solid #102d2d;background:#143e3e;color:#fff4d3;white-space:nowrap;min-height:30px;padding:5px 10px;box-shadow:0 3px 0 #0e283573;font-size:14px}
+.siteFlag:active:not(:disabled){transform:translate(-50%,-99%)}
+.siteFlag:after{content:'';position:absolute;left:calc(50% - 5px);bottom:-7px;border-top:7px solid #143e3e;border-left:6px solid transparent;border-right:6px solid transparent}
+.siteFlag:hover{background:#225453}
+.siteFlag[aria-pressed=true]{background:var(--gold);color:#3c2619;border-color:#7c451e}
+.siteFlag[aria-pressed=true]:after{border-top-color:var(--gold)}
+.areaText{font-size:14px;margin:8px 0 15px;color:#485144}
+.pickQuest{margin-top:10px}
+.choice{flex:1;border:1px solid #bdb59c;padding:8px;background:#fffbee;font-size:14px;gap:3px}
+.choice[aria-pressed=true],.ticket[aria-pressed=true]{border-color:#975234;background:#ffe6b7;color:#662b17;box-shadow:inset 0 0 0 1px #ab4e27}
+.pickQuest .choice{justify-content:start;gap:9px;text-align:left}
+.questQuote{font:600 16px/1.6 var(--serif);margin-top:9px;color:#5d3b29}
+.supplies,.rail{background:#f2e9d1;border-left:1px solid #cec1a0}
+.supplies h3,.rail h3{font-size:18px}
+.options .choice{flex-direction:column}
+.options b{font:700 20px/1.1 var(--num)}
+.supplies .fine{font-size:13px;margin-top:7px}
+.stepper{justify-content:space-between;background:#fff9ec;border:1px solid #c9bb9e;border-radius:8px;padding:4px}
+.stepper button{border:none}
+.stepper b{font-size:17px}
+.billLine{border-top:1px dashed #b6aa8f;margin-top:14px;padding-top:14px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.billLine b{font-size:18px;color:#92391e}
+.startSale{margin:12px 0 3px;letter-spacing:.03em}
+.window{position:relative;background:#4c2824}
+#stallScene{width:100%;height:auto;display:block}
+.orderBalloon,.cartClock{position:absolute;line-height:1.4}
+.orderBalloon{left:16%;top:21%;background:#fff5d6;color:#48281e;padding:11px 16px;box-shadow:0 3px 0 #2f1c30a8;border-radius:9px;border:2px solid #66412e}
+.orderBalloon:after{position:absolute;content:'';border-left:13px solid #fff5d6;border-block:8px solid transparent;right:-12px;top:50%}
+.orderBalloon b{display:block;font:800 23px/1.5 var(--serif)}
+.orderBalloon span{color:#9d421e;font-weight:bold;font-size:15px}
+.cartClock{top:8px;right:10px;color:#fff4c4;background:#2f2327df;padding:5px 9px;font-size:14px;border-radius:6px;font-weight:600}
+.topLine,.orderStats,.cashSlip{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.topLine small{color:#805638}
+.ingredients{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:11px 0}
+.partBtn{border:1px solid #ccb994;background:#f7e4bf;box-shadow:0 3px 0 #cfb683;position:relative;display:grid;gap:2px;justify-items:center;font-size:15px;padding:7px 3px;min-width:0}
+.partBtn:nth-child(n+3){background:#e3efd4;border-color:#afbc98;box-shadow:0 3px 0 #9fac87}
+.partBtn:hover{filter:brightness(1.06)}
+.partBtn[aria-pressed=true]{background:#ffe598;border:2px solid #ad4820;box-shadow:0 2px 0 #ae532c;padding-block:6px;color:#63341a}
+.hotkey{font:600 12px var(--num);position:absolute;top:4px;left:5px;opacity:.75}
+.partBtn canvas{width:min(68px,8vw);height:auto}
+.assembly{margin-top:16px}
+.assembly small{display:inline!important}
+.assembly b{font-size:18px;color:#7c4225}
+.assembly button{min-width:160px;font-size:16px}
+.callout{background:#efe0bf;border-radius:7px;color:#67381e;margin-top:12px;padding:11px 13px;font-size:14px}
+.rail{display:flex;flex-direction:column;gap:13px}
+.orderStats{text-align:left;padding-bottom:12px;border-bottom:1px dashed #b3a789;color:#705333;font-size:13px}
+.orderStats b{color:#4a3827;display:block;font-size:20px}
+.tickets{display:grid;gap:7px}
+.ticket{border:1px solid #c6b79c;border-radius:9px;padding:10px 11px;background:#fff9e7;justify-content:flex-start;text-align:left;gap:10px}
+.ticket strong{margin-left:auto;font-size:14px}
+.ticket:hover,.choice:hover{background:#fff2d5}
+.miniPromise{margin-top:auto;border-top:1px dashed #b3a789;padding-top:13px;color:#663f28}
+.miniPromise p,.rail .fine{font-size:14px}
+.cartPane{max-width:820px;margin:auto;padding:24px 30px 30px}
+.cartPane>p{margin:10px 0;line-height:1.7}
+.cartPane>h3{margin-top:20px}
+.cartPane>h2{margin-bottom:12px}
+.cartPane .listing{padding-inline:0}
+.cartPane .listing b{font-size:16px}
+.cartPane .listing .end{font-size:16px}
+.targets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}
+.target{padding:12px 9px;border:1px solid #e4ce9c;background:#fff0c8;border-radius:8px}
+.target.earned{border-color:#b0c599;background:#e3efd0}
+.target b{font-size:15px;display:block;margin:4px 0 6px}
+.visitors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.cashSlip{margin:15px 0;border-block:1px dashed #c5a874;padding:15px 0}
+.cashSlip b{font:700 20px var(--num)}
+.promiseResult{color:#513622;background:#f8eac5;padding:10px 13px;border-left:3px solid #b4602a}
+.ticketRow{border-bottom:var(--rule);padding:6px 0;font-size:14px}
+@media(max-width:1000px){
+  #market{top:10px;right:10px}
+  .menuMap,.supplies,.rail,.prep{padding:13px 15px}
+  .orderBalloon{left:11%;padding:7px 12px}
+  .orderBalloon b{font-size:19px}
+  .cartClock{font-size:12px}
+  .topLine small{font-size:12px}
+  .cartNav{gap:0}
+}
+@media(max-width:760px){
+  #cartGame{width:98vw;max-width:none;max-height:98dvh;border-radius:12px}
+  #cartGame>header{padding:9px 13px;gap:5px}
+  #cartGame>header h2{font-size:16px}
+  #cartGame>header strong{font-size:14px}
+  #cartGame>header button{padding:4px}
+  .serviceGrid,.cartGrid{display:flex;flex-direction:column}
+  .menuMap,.supplies,.rail,.prep{padding:12px;border:0}
+  .cartPane{padding:14px}
+  .cartPane h2,.menuMap h2{font-size:18px}
+  .menuMap>.fine{margin-block:0 8px}
+  .menuMap .row{gap:2px}
+  .areaText{font-size:13px;margin-bottom:9px}
+  .orderBalloon{left:7%;top:17%;padding:5px 8px}
+  .orderBalloon b{font-size:16px}
+  .orderBalloon span,.orderBalloon small{font-size:12px}
+  .cartClock{font-size:11px;top:4px;right:4px}
+  .siteFlag{font-size:11px;min-height:22px;padding:3px 5px}
+  .stepper{padding:1px 4px}
+  .options .choice{flex-direction:row;gap:6px}
+  .supplies h4{margin-top:9px}
+  .supplies>.fine{font-size:12px}
+  .topLine{font-size:13px}
+  .ingredients{gap:5px;margin-block:6px}
+  .partBtn canvas{width:min(50px,12vw)}
+  .partBtn{font-size:13px}
+  .hotkey{display:none}
+  .assembly{margin-top:10px}
+  .assembly b{font-size:15px}
+  .assembly button{min-width:0;font-size:14px}
+  .tickets{grid-template-columns:1fr 1fr;gap:5px}
+  .ticket{padding:6px;display:grid;grid-template-columns:34px 1fr;gap:2px 5px;font-size:13px}
+  .ticket .avatar{grid-row:span 2;width:34px;height:34px}
+  .ticket strong,.ticket small{margin:0;font-size:12px}
+  .callout{margin-top:8px;font-size:13px;padding:7px}
+  .rail{gap:7px}
+  .orderStats{padding-bottom:4px}
+  .orderStats b{font-size:16px}
+  .targets{grid-template-columns:1fr 1fr}
+  .visitors{grid-template-columns:1fr 1fr}
+  .serviceGrid .miniPromise{padding-top:7px}
+  #market{right:51px;padding:5px 7px;gap:5px;min-height:50px}
+  #market small{font-size:11px}
+  #market strong{font-size:14px}
+  #cartIcon{width:34px;height:30px}
+  #market svg{display:none}
+}
+@media(max-width:430px){
+  #market{right:47px}
+  #invite{max-width:47%}
+  #invite svg:last-child:not(:first-child){display:none}
+  #cartGame>header h2{font-size:15px;letter-spacing:-.05em}
+  #cartGame>header strong{font-size:12px}
+  .cartPane .row{gap:5px}
+  .cashSlip b{font-size:16px}
+  .cartPane>p{font-size:14px}
+}

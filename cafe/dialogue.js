@@ -3,6 +3,7 @@
   'use strict'
   const {people,places,C,L,A,HELPER,SHOP,day,stamp,clock}=g
   const topics=[
+    ['cart','你去过晚风小摊吗？',/晚风|小摊|老样子|常点|摊主|暖心餐/],
     ['election','你选谁当代表？',/周报|选举|代表|改票|选谁|投给|当选|竞选/],
     ['hearing','津贴结清了吗？',/津贴|打卡|核对申请|法庭|判决|案件|裁决|补款/],
     ['today','今天过得怎样？',/今天|近况|还好吗|心情|开心|累|你好|在干嘛|最近/],
@@ -28,6 +29,13 @@
     const p=w.p[i],d=people[i]
     const last=kind=>w.log.findLast(e=>e.ids.includes(i)&&e.kind===kind)
     const answer=(line,source,e)=>({line,source:(e?stamp(e.t)+' · ':'')+source})
+    if(k==='cart'){
+      const s=w.market,visits=s.visits[i]
+      const receipt=w.log.findLast(e=>e.cart&&e.ids[0]===i)
+      if(!visits)return answer('这轮我还没在那儿吃过饭。','本轮用餐记录')
+      const dish=g.cart.recipes[g.cart.preferred(i)].name
+      return answer(`这轮我去过 ${visits} 次。下回想吃${dish}。`+(receipt?receipt.text.replace(d.name,'我'):''),'自己的晚风小票',receipt)
+    }
     if(k==='election'){
       const report=w.week.archive.at(0)
       const vote=report?report.votes[i]:g.election.vote(w,i)

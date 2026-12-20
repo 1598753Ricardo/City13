@@ -67,6 +67,7 @@
     const jobs=people.filter(a=>a.work===k||a.home===k)
     const here=inside.map(a=>personRow(a.i)).join('')||'<p class="fine">此刻没有人在这里。</p>'
     let action=''
+    if(w.market.live?.site===k)action=button('market','回晚风小摊接单','','primary pad wide')
     if(k===SHOP)action=`<div class="paper pad"><h3>07:00 – ${game.closing(w)}:00</h3>
       ${game.active(w,'late')?'<p>市政延时营业计划执行中</p>':''}
       <p>今日收入 ${cash(d.cafe)} · 晚餐 ${d.meals} 份</p>
@@ -95,7 +96,7 @@
     return `<div class="row spread"><h2>河湾快讯</h2><span class="tag">第 ${day(w.t)} 天</span></div>
       <div class="pad">${metrics([['居民',20],['在岗',w.p.filter(p=>p.action==='上班').length],['晚餐销量',d.meals]])}</div>
       <div class="row pad">${button('finance','账本 '+ico('next'),'','link')+button('council','议事 '+ico('next'),'','link')+button('press','周报 '+ico('next'),'','link')}</div><hr>
-      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge'].includes(e.kind),null,32,true)}`
+      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge','stall'].includes(e.kind),null,32,true)}`
   }
   function renderPanel(reset=false){
     const w=ui.w

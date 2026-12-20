@@ -29,6 +29,7 @@
       ${metrics([['市政余额',cash(w.treasury)],['今日工资',cash(d.wages)],['今日房租',cash(d.rent)]])}
       <p class="fine">今日房东缴回 ${cash(d.levy)} · 今日提案支出 ${cash(d.civicCost)} · 今日补贴 ${cash(d.subsidy)}</p>
       ${gActive(w)}
+      ${d.stallMeals?`<p class="note">晚风小摊 · 今天出餐 ${d.stallMeals} 份，收到 ${cash(d.stallSales)}（含小费）。</p>`:''}
       <hr><h3>调整${slotNames[ui.book.active]}规则</h3>
       <p class="fine">仅修改当前所在的时间线。切换前可以先在时间实验里试算。</p>
       <div class="controls pad">${Object.keys(policyFields).map(key=>field('p-'+key,policyLabel[key],choices(key),w.policy[key])).join('')}
@@ -74,7 +75,8 @@
       <div><h3>听市民表决</h3><p>第四天起，点议事厅查看谁递了提案。19:30 居民自己投票，点头像听他们解释。打开时间实验能比较不同政策带来的长期影响。</p></div>
       <div><h3>核对延时津贴</h3><p>第五天起，法庭定期受理分账核对申请。调取考勤和两笔流水，再按事发当天的公约签发裁决。</p></div>
       <div><h3>读河湾周报</h3><p>每七天街坊选一次代表。点周报，试算两种打烊时间，挑一位改票的人看他这周在意什么。当选人优先提交一次提案，居民再表决。</p></div>
-      <small>20 位居民 · 本地规则模拟 · 河湾区 0.5</small>
+      <div><h3>经营晚风小摊</h3><p>按 M 或点地图上的小摊，七晚内试着攒够车钱、积累回头客、完成手作和街坊的约定。出餐会改变居民预算和咖啡馆客流。</p></div>
+      <small>20 位居民 · 本地规则模拟 · 河湾区 0.6</small>
       <div class="row">${button('enter','去看第一张欠条','','primary')+button('roster','选一位居民')}</div>
       </div>`)
   }
@@ -104,12 +106,13 @@
     const a=base.world,b=alt.world
     const diffRows=people.map(({i})=>diff(base,alt,i)).filter(Boolean)
     const condition=w=>k==='memory'?(w.story.hideNote?'没想起':'记得'):k==='rate'?w.bench.rate+' 元':w.policy[k]+unit(k)
-    const sum=(x,key)=>x.days.filter(d=>d.day>=day(start.t)).reduce((n,d)=>n+d[key],0)-today(start)[key]
+    const sum=(x,key)=>x.days.filter(d=>d.day>=day(start.t)).reduce((n,d)=>n+(d[key]||0),0)-(today(start)[key]||0)
     const row=(label,x,y)=>`<tr><td>${label}</td><td>${x}</td><td>${y}</td></tr>`
     const values=[
       row('条件',condition(a),condition(b)),
       row('套餐份数',sum(a,'meals'),sum(b,'meals')),
       row('咖啡馆收款',cash(sum(a,'cafe')),cash(sum(b,'cafe'))),
+      row('小摊收款',cash(sum(a,'stallSales')),cash(sum(b,'stallSales'))),
       row('市政补贴',cash(sum(a,'subsidy')),cash(sum(b,'subsidy'))),
       row('工资与津贴',cash(sum(a,'wages')),cash(sum(b,'wages'))),
       row('议事拨款',cash(sum(a,'civicCost')),cash(sum(b,'civicCost'))),

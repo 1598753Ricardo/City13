@@ -2,7 +2,8 @@
   'use strict'
   const {ui,people,places,storageKey,slotNames,day,clock,stamp,SHOP,HELPER,C}=game
   const {$,ico,button,paint,toast,open}=ui
-  const modal=$('modal')
+  const modal=$('modal'),cart=$('cartGame')
+  game.stallArt.tinyCart(game.brush($('cartIcon').getContext('2d')),22,30)
   const compact=()=>matchMedia('(max-width:760px), (max-aspect-ratio:1/1) and (max-width:1024px)').matches
   let tick=0,last=performance.now(),hiddenAt=0
   function returnNotice(minutes){
@@ -46,6 +47,8 @@
     })
     $('chapter').textContent=w.story.done?' · '+(game.streetScene(w).lit?'营业中':'已关店'):` · 第 ${day(w.t)} 天`
     $('headline').textContent=w.story.done?'今晚卖出 '+game.today(w).meals+' 份套餐':w.story.notes.at(-1).title
+    $('market').querySelector('small').textContent=w.market.permit?'常驻经营':w.market.live?'回摊接单':game.cart.finish(w.market)?'查看成绩':
+      w.market.nights.length?'第 '+(w.market.nights.length+1)+' 晚 · ¥'+w.market.cash:'七晚试营业'
     $('press').title=w.week.count?'河湾周报 · 第 '+w.week.count+' 期':'河湾周报 · 第 '+day(w.week.next)+' 天开票'
     $('council').classList.toggle('pending',!!w.civic.session)
     $('council').title=w.civic.session?'正在审议 · '+game.issues[w.civic.session.kind].title:'下次议事 · '+stamp(w.civic.next)
@@ -128,6 +131,10 @@
   }
   function dispatch(action,value=''){
     const b=ui.book,w=ui.w,n=+value
+    if(action==='market'){
+      close();hold();ui.stall.launch();return
+    }
+    if(action.startsWith('cart-')){ui.stall.action(action.slice(5),value);return}
     let reset=true,save=true
     switch(action){
       case 'dismiss':close();return
@@ -328,7 +335,8 @@
   function frame(t){
     const delta=Math.max(0,Math.min(350,t-last))
     last=t
-    if(!document.hidden&&!modal.open){
+    if(!document.hidden&&cart.open)ui.stall.tick(t)
+    else if(!document.hidden&&!modal.open){
       if(!ui.book.paused){
         tick+=delta*ui.book.speed
         const steps=Math.floor(tick/2000)
@@ -370,11 +378,12 @@
     }
   })
   document.addEventListener('keydown',e=>{
-    if(modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest('input,select,textarea'))return
+    if(modal.open||cart.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest('input,select,textarea'))return
     if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();dispatch('pause')}
     if(e.code==='KeyH')dispatch('hour')
     if(e.code==='KeyT')dispatch('agenda')
     if(e.code==='KeyC')dispatch(ui.indoor?'leave':'enter')
+    if(e.code==='KeyM')dispatch('market')
     if(e.key==='Escape'&&ui.indoor)dispatch('leave')
   })
   document.addEventListener('visibilitychange',visibility)
@@ -387,6 +396,7 @@
     }
   })
   ui.map.init();render(true);persist()
+  if(ui.w.market.live&&!ui.w.market.live.auto)dispatch('market')
   returnNotice(ui.elapsed)
   requestAnimationFrame(frame)
 })(Bay)

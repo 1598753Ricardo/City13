@@ -2,7 +2,8 @@
 (function(game){
   'use strict'
   const {integer,people,places,policyFields}=game
-  const storageKey='city13.river.book.5'
+  const storageKey='city13.river.book.6'
+  const electionKey='city13.river.book.5'
   const courtKey='city13.river.book.4'
   const councilKey='city13.river.book.3'
   const previousKey='city13.river.book.2'
@@ -71,17 +72,18 @@
     return validMotion(c.session,w.t,false)&&c.session.posted===c.next
   }
   function validWorld(w){
-    if(!obj(w)||w.version!==5||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
+    if(!obj(w)||w.version!==6||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
     if(!obj(w.policy)||!Object.entries(policyFields).every(([key,options])=>options.includes(w.policy[key])))return false
     if(!validCouncil(w)||!list(w.days,14,d=>obj(d)&&['day','cafe','breakfast','meals','store','subsidy','wages','rent','missed','shift','civicCost','aid','readers','levy'].every(k=>money(d[k])))||
       w.days.at(-1)?.day!==game.day(w.t))return false
-    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t)||!game.verifyCourt(w)||!game.election.valid(w))return false
+    if(!list(w.p,20,validPerson)||w.p.length!==20||!validStory(w.story,w.t)||!game.verifyCourt(w)||!game.election.valid(w)||!game.cart.valid(w))return false
+    if(!w.days.every(d=>money(d.stallSales??0)&&integer(d.stallMeals??0,0,20)))return false
     return list(w.log,560,e=>obj(e)&&integer(e.id)&&time(e.t)&&e.t<=w.t&&okText(e.kind)&&okText(e.text)&&okText(e.why)&&
       list(e.ids,20,pid)&&(!Object.hasOwn(e,'place')||address(e.place))&&
       ['change','other','before','sub'].every(k=>!Object.hasOwn(e,k)||integer(e[k],-1e9,1e9)))
   }
   function validBook(b){
-    return obj(b)&&b.version===5&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
+    return obj(b)&&b.version===6&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
       typeof b.paused==='boolean'&&[1,5,20].includes(b.speed)&&[0,1,4].includes(b.away)&&
       list(b.slots,3,s=>s===null||obj(s)&&okText(s.origin)&&validWorld(s.world)&&validWorld(s.mark)&&
         (!Object.hasOwn(s,'visit')||validVisit(s.visit,s.world)))&&
@@ -124,6 +126,37 @@
       }
       book.version=5
     }
+    if(book?.version===5){
+      for(const slot of book.slots){
+        if(slot===null)continue
+        for(const w of [slot.world,slot.mark]){
+          if(w.version!==5||!time(w.t))throw Error('invalid timeline')
+          w.version=6
+          w.market=game.cart.fresh()
+        }
+      }
+      book.version=6
+    }
+    // Retain receipts written by early trial builds before the regulars' challenge.
+    if(book?.version===6)for(const slot of book.slots){
+      if(slot===null)continue
+      for(const w of [slot.world,slot.mark]){
+        const s=w.market
+        if(!s)throw Error('missing market')
+        if(s.permit===undefined)s.permit=null
+        if(s.live){
+          if(s.live.secrets===undefined)s.live.secrets=0
+          for(const o of s.live.queue){
+            if(o.asked===undefined)o.asked=false
+            if(o.usual===undefined)o.usual=false
+          }
+        }
+        for(const n of s.live?[...s.nights,s.live]:s.nights){
+          if(n.referred===undefined)n.referred=[]
+          for(const t of n.tickets)if(t.remembered===undefined)t.remembered=false
+        }
+      }
+    }
     if(!validBook(book))throw Error('invalid save')
     return book
   }
@@ -133,7 +166,7 @@
     delete s.visit
   }
   function newBook(){
-    return {version:5,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
+    return {version:6,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
       paused:false,speed:1,away:1,savedAt:Date.now()}
   }
   function validVisit(v,w) {
@@ -174,7 +207,7 @@
   }
   function load(storage) {
     try{
-      const raw=storage().getItem(storageKey)??storage().getItem(courtKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
+      const raw=storage().getItem(storageKey)??storage().getItem(electionKey)??storage().getItem(courtKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
       if(raw===null)return {book:newBook(),elapsed:0}
       const book=decode(raw)
       const elapsed=resume(book,Date.now())

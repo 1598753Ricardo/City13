@@ -1,7 +1,7 @@
 // No browser or package installation required: node --test tests/city.test.cjs
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-for(const module of ['people','memory','election','council','justice','model','book'])require('../cafe/'+module+'.js')
+for(const module of ['people','memory','election','council','justice','market','model','book'])require('../cafe/'+module+'.js')
 const g=globalThis.Bay
 const {at,C,L,A,HELPER}=g
 const until=(w,t)=>g.advance(w,t-w.t)
