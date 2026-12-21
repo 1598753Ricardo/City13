@@ -30,6 +30,7 @@
   }
   function render(reset=false){
     const {book:b,w}=ui
+    document.body.classList.toggle('living',!!b.playing)
     $('street').hidden=ui.indoor
     $('inside').hidden=!ui.indoor
     $('lineName').textContent=b.active?slotNames[b.active]:'河湾区'
@@ -68,6 +69,7 @@
     last=performance.now()
   }
   function changeView(cafe){
+    ui.book.playing=false
     ui.view=cafe?'cafe':'street'
     ui.scene=-1
     $('inside').hidden=!cafe
@@ -131,6 +133,22 @@
   }
   function dispatch(action,value=''){
     const b=ui.book,w=ui.w,n=+value
+    if(action.startsWith('life-')){
+      if(action==='life-start'){
+        hold();close()
+        if(ui.indoor)changeView(false)
+        render()
+      }
+      ui.walk.act(action.slice(5),value);return
+    }
+    if(b.playing){
+      if(action==='site'){ui.walk.mapChoice(n);return}
+      if(action==='resident'){ui.walk.person(n);return}
+      if(action==='hour'){ui.walk.act('wait',60);return}
+      if(action==='pause'||action==='speed')return
+      if(action==='guide'){ui.walk.act('guide');return}
+      if(['market','enter','agenda','press','branch','council','court','roster','finance'].includes(action))ui.walk.act('leave')
+    }
     if(action==='market'){
       close();hold();ui.stall.launch();return
     }
@@ -379,6 +397,21 @@
   })
   document.addEventListener('keydown',e=>{
     if(modal.open||cart.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.closest('input,select,textarea'))return
+    if(e.code==='KeyL'){
+      e.preventDefault()
+      dispatch(ui.book.playing?'life-leave':'life-start')
+      return
+    }
+    if(ui.book.playing){
+      const m=ui.w.life.place
+      const step={KeyW:-4,KeyA:-1,KeyS:4,KeyD:1,ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.code]
+      if(step){
+        e.preventDefault()
+        if(m+step>=0&&m+step<16&&!(step===1&&m%4===3||step===-1&&m%4===0))ui.walk.act('go',m+step)
+        return
+      }
+      if(e.key==='Escape'){dispatch('life-leave');return}
+    }
     if(e.code==='Space'&&!e.target.closest('button,summary')){e.preventDefault();dispatch('pause')}
     if(e.code==='KeyH')dispatch('hour')
     if(e.code==='KeyT')dispatch('agenda')

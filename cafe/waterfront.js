@@ -140,7 +140,7 @@
     return {
       lit:t>=420&&t<game.closing(w)*60,
       extra:!!late&&t>=1080&&t<game.closing(w)*60,
-      reading:!!fair&&t>=1080&&t<1320,
+      reading:(!!fair||game.life.reading(w))&&t>=1080&&t<1320,
       meeting:!!w.civic.session,
       inCourt:!!w.bench.live
     }

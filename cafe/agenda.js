@@ -8,6 +8,16 @@
     function add(key,t,end,title,why,action){
       if(end>w.t)entries.push({key,t,end,title,why,action})
     }
+    const a=w.life,q=a?.promise,n=a?.loan
+    if(q){
+      const wish=g.life.wishes[q.id]
+      if(q.stage==='meet'){
+        add('walkMeet',q.meet-60,q.meet+20,'赴约 · '+wish.title,
+          `${people[q.id].name}和${people[wish.partner].name}约你 ${stamp(q.meet)} 在临水公园碰面。提前一小时提醒，仍要亲自到场。`,'life-start')
+      }else add('walkWish',q.opened,q.until,'交付 · '+wish.title,'你答应了'+people[q.id].name+'。回到生活模式继续。','life-start')
+    }
+    if(n&&n.direction==='borrow')add('walkDebt',n.opened,n.due+5,'归还 16 元',
+      `欠${people[n.i].name}的周转金，${stamp(n.due)} 到期，可当面归还或去河湾邮局。`,'life-start')
     if(w.story.slips[0]&&!w.story.reminder){
       add('loan',at(1,8,15),at(2,9),'还款便签','九点之前，林夏还有机会收到提醒。','enter')
     }
@@ -44,9 +54,8 @@
     const rows=calendar(w)
     const current=rows.filter(r=>r.t<=w.t)
     const todo=rows.filter(r=>r.t>w.t)
-    const label=t=>t%1440===1435?'开票时间':'截止'
     function row(r,ready){
-      const when=r.key==='press'?stamp(r.t):ready?label(r.t)+' · '+stamp(r.end):stamp(r.t)
+      const when=r.key==='press'?stamp(r.t):ready?'截止 · '+stamp(r.end-(r.key==='walkDebt'?5:0)):stamp(r.t)
       return `<div class="itinerary"><div><small>${when}</small><h4>${r.title}</h4>
         <small>${r.why}</small></div>
         ${button('attend',ready?'前往':'快进',r.key,ready?'primary':'secondary')}</div>`

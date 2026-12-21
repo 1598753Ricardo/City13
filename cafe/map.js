@@ -78,11 +78,24 @@
     }
     const base=important.filter(id=>id!==landmark)
     const custom=landmark>=0?places[landmark]:null
-    if(custom){
+    if(ui.book.playing){
+      const k=ui.w.life.place,target=ui.walk.target()
+      const [x,y]=iso(...game.door(k))
+      list.push([x-17,y-43,'我','life-go',k,true])
+      if(target!==null&&target!==k){
+        const [tx,ty]=iso(places[target].x,places[target].y,45)
+        list.push([tx,ty,'去'+places[target].name,'life-go',target,true])
+      }
+      if(labels)for(const lot of places){
+        if(lot.id===k||lot.id===target||width<650&&lot.type==='home')continue
+        const [tx,ty]=iso(lot.x,lot.y,40)
+        list.push([tx,ty,title(lot.id),'site',lot.id,false])
+      }
+    }else if(custom){
       const [x,y]=iso(custom.x,custom.y,61)
       list.push([x,y,title(custom.id),'site',custom.id,true])
     }else list.push([selected.x,selected.y-32,people[selected.id].name,'resident',selected.id,true])
-    if(labels){
+    if(labels&&!ui.book.playing){
       for(const k of base){
         const {x,y,name}=places[k]
         if(width<620&&zoom<1.4&&![5,6,12].includes(k))continue
@@ -165,7 +178,8 @@
       game.stallArt.tinyCart(b,x-20,y-12,elapsed)
     }
     for(const s of [...spots].sort((a,b)=>a.id===selected.id?1:b.id===selected.id?-1:a.y-b.y))
-      drawResident(b,s,s.id===selected.id)
+      drawResident(b,s,!ui.book.playing&&s.id===selected.id)
+    if(ui.book.playing)ui.walk.draw(b,elapsed)
     if(w.shower>w.t){
       b.box(-ox,-oy,scene.width,scene.height,'#25355232')
       const r=game.rng(134)
@@ -230,6 +244,7 @@
     e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.001),e.offsetX,e.offsetY)
   },{passive:false})
   canvas.addEventListener('keydown',e=>{
+    if(ui.book.playing)return
     const arrow={ArrowLeft:[35,0],ArrowRight:[-35,0],ArrowUp:[0,35],ArrowDown:[0,-35]}[e.key]
     if(arrow){e.preventDefault();follow=false;dx+=arrow[0];dy+=arrow[1];constrain();draw()}
   })

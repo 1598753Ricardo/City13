@@ -36,7 +36,8 @@
   function resident(w,i){
     const d=people[i],p=w.p[i]
     const salary=p.shift?`${clock(p.start)} – ${clock(p.end)}　底薪 ${cash(p.pay)}`:'今天休班'
-    const rows=[['心愿',d.goal],['班次',salary],['住处',locationLink(d.home)+'　'+(p.rentDue?`欠租 ${cash(p.rentDue)}`:`日租 ${cash(w.policy.rent)}`)]]
+    const completed=game.life.done(w,i)
+    const rows=[['心愿',completed?'✓ '+game.life.result(i,completed.choice).label:d.goal],['班次',salary],['住处',locationLink(d.home)+'　'+(p.rentDue?`欠租 ${cash(p.rentDue)}`:`日租 ${cash(w.policy.rent)}`)]]
     const title=`<div class="profile row">${face(i)}
       <div><h2>${d.name}</h2><small>${d.job} · ${d.trait}</small></div>
       ${button('talk','聊聊',i,'link talk')}
@@ -44,6 +45,8 @@
       ${button('focus',ico('pin')+status(w,i)+ico('focus'),i,'where','title="在地图上跟随"')}
       ${metrics([['余额',cash(p.cash),'wallet'],['心情',p.mood,'happy',true],['饥饿',p.hunger,'food',true]])}
       <dl class="goals">${rows.map(([key,v])=>`<div><dt>${key}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${button('life-start',ico('person')+ui.walk.tip(w)+' '+ico('next'),'','moveIn wide','title="住进河湾（L）"')}
+      ${completed?`<p class="walkNote">${game.life.benefits[game.life.effect(w,i)]}</p>`:''}
       <div class="tabset">${tabs('detail',[['diary','生活手记'],['ties','关系'],['ledger','收支']],ui.detail)}</div>`
     if(ui.detail==='ties'){
       const links=Object.entries(p.ties).sort((a,b)=>b[1]-a[1])
@@ -96,9 +99,10 @@
     return `<div class="row spread"><h2>河湾快讯</h2><span class="tag">第 ${day(w.t)} 天</span></div>
       <div class="pad">${metrics([['居民',20],['在岗',w.p.filter(p=>p.action==='上班').length],['晚餐销量',d.meals]])}</div>
       <div class="row pad">${button('finance','账本 '+ico('next'),'','link')+button('council','议事 '+ico('next'),'','link')+button('press','周报 '+ico('next'),'','link')}</div><hr>
-      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge','stall'].includes(e.kind),null,32,true)}`
+      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge','stall','wishStart','wishDone','wishMiss','visit'].includes(e.kind),null,32,true)}`
   }
   function renderPanel(reset=false){
+    if(ui.book.playing)return ui.walk.render(reset)
     const w=ui.w
     const top=ui.indoor?[['counter','柜台','cup'],['slips','欠条','paper'],['sky','雨伞','rain'],['diary','手记','history']]:
       [['person','居民','person'],['location','地点','place'],['news','动态','news']]

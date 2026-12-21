@@ -1,0 +1,80 @@
+/* The resident view shares the playable street and the district clock. */
+.moveIn{background:#ffe2a1;border:1px solid #d9ad58;justify-content:start;color:#503a21;margin-top:10px;min-height:42px}
+.moveIn:hover{background:#ffd481}
+.moveIn svg:last-child{margin-left:auto}
+#lifeStats,#walkTools,#walkBar,#walkTime{display:none}
+.living :is(#market,#invite,.transport,.dock){display:none}
+.living :is(#walkTime,#lifeStats,#walkBar,#walkTools){display:flex;gap:10px;align-items:center}
+#walkTime{background:#0b2828;border-radius:10px;padding:4px;gap:2px;color:#ffe6ae}
+#walkTime button{padding:4px 9px;font-size:14px;min-height:31px}
+#lifeStats,#walkTools{position:absolute;top:18px;background:#163d3b;color:#fff4d1;border:1px solid #608979;border-radius:11px}
+#lifeStats{left:18px;padding:9px 15px 9px 9px}
+#lifeStats .walker{width:45px;height:auto;border-radius:6px}
+#lifeStats small,#walkBar small{display:block;color:#d0e6d3;font-size:13px}
+#lifeStats b{font-size:17px}
+#walkTools{right:16px;padding:4px;gap:0}
+#walkTools button:hover,#walkBar .soft:hover{background:#ffffff1c}
+#walkBar{position:absolute;background:var(--pine);color:#fff9e9;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid #376c62;border-radius:12px;padding:9px 13px;white-space:nowrap}
+#walkBar>div{margin-right:12px;min-width:126px}
+#walkBar .walkGo{background:var(--gold);color:#452f14}
+#walkBar .soft{color:#fff2d4}
+.visaGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}
+.visa{display:flex;flex-direction:column;align-items:flex-start;background:#f2e8cb;text-align:left;padding:16px;gap:12px;border:1px solid #d4c08e}
+.visa:hover{background:#f8e0a1;border-color:#926832}
+.visa .walker{width:76px;height:auto;align-self:center;border-radius:7px}
+.visa b{font:800 20px var(--serif)}
+.visa span{font-weight:400;line-height:1.6;font-size:14px}
+.visa em{color:var(--accent);font-style:normal;margin-top:auto}
+.walkNote{padding:8px 12px;background:#e5edd8;border-radius:6px;color:#225446;font-size:14px;margin:12px 0}
+.quest{background:#fff0c6;border:1px solid #d9bf85;border-radius:10px;margin:13px 0;padding:10px 12px}
+.quest small{display:block;color:#71522d;margin:7px 0 4px}
+.quest .primary{padding:8px 10px}
+.quest .row{margin:5px 0}
+.localAction{padding:12px 0;border-block:var(--rule);margin-top:15px}
+.localAction small{display:block;margin:6px 0}
+.accomplished{padding:12px 5px;text-align:center}
+.accomplished h2{margin:12px 0;color:#85501f}
+.medallion{margin:4px auto 9px;display:flex;justify-content:center;gap:8px}
+.medallion .avatar{width:84px;height:84px;border-radius:50%;box-shadow:0 0 0 3px #ce954d,0 3px 0 4px #f4dcad;margin:6px}
+.accomplished p{font:600 18px/1.6 var(--serif)}
+.living .pin.active{background:#ffdb70}
+.forkChoices{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin:16px 0}
+.forkOption{flex-direction:column;align-items:start;text-align:left;border:1px solid #d3b874;padding:16px;background:#ffedc1;color:#632c16}
+.forkOption+button{background:#dfead6;border-color:#a8c09a;color:#204a3e}
+.forkOption:hover{box-shadow:inset 0 0 0 1px currentColor}
+.forkOption span{font-size:12px}
+.forkOption b{font:800 19px var(--serif)}
+.forkOption p{font-size:14px;font-weight:400}
+.forkOption strong{margin-top:auto}
+.keepOther{display:flex;align-items:center;gap:8px;font-size:14px}
+.keepOther input{accent-color:#21584f;width:18px;height:18px}
+.differs{background:#dfeccc;font-weight:bold}
+#vision{margin-top:14px}
+@media(max-width:560px){.forkChoices{grid-template-columns:1fr}.forkOption{gap:3px;padding:10px}}
+@media(max-width:900px){
+  .living #walkTime{gap:0}
+  #walkTime button{font-size:13px;padding:4px 6px}
+  #walkBar{bottom:11px;gap:4px;padding:7px 9px}
+  #walkBar>div{min-width:0}
+  #walkTools{top:10px;right:10px}
+  #lifeStats{left:10px;top:10px}
+}
+@media(max-width:760px){
+  #lifeStats{padding:6px 10px;gap:6px}
+  #lifeStats .walker{width:34px}
+  #lifeStats b{font-size:14px}
+  #lifeStats small,#walkBar small{font-size:11px}
+  #walkTools{right:51px;top:8px;padding:2px;gap:0}
+  #walkTools button{padding:4px;font-size:12px}
+  #walkBar{bottom:9px;max-width:99%;font-size:14px}
+  .visaGrid{grid-template-columns:1fr}
+  .visa{display:grid;grid-template-columns:56px 1fr;gap:6px 14px;padding:12px;justify-items:start}
+  .visa b{font-size:17px}
+  .visa .walker{width:56px;grid-row:span 3}
+  .visa em{font-size:13px}
+}
+@media(max-width:360px){
+  #lifeStats .walker{display:none}
+  #walkTime button{padding:3px 5px}
+  #walkBar button{padding-inline:7px}
+}

@@ -35,7 +35,7 @@
       <div class="controls pad">${Object.keys(policyFields).map(key=>field('p-'+key,policyLabel[key],choices(key),w.policy[key])).join('')}
       ${field('p-rate','每刻延时津贴',choices('rate'),w.bench.rate)}
       ${button('apply','应用规则','','primary')}</div>
-      <p class="fine">房租每天 06:00 收取，不够时欠款顺延。晚餐套餐原价 18 元，由有限的市政余额逐笔补贴，余额不足时按原价出售。便利店饭团 8 元。</p>
+      <p class="fine">房租每天 06:00 收取，不够时欠款顺延。晚餐套餐原价 ${game.life.mealPrice(w)} 元，由有限的市政余额逐笔补贴，余额不足时按原价出售。便利店饭团 8 元。</p>
       <p class="fine">用工公约自第 ${w.bench.start} 天起施行。每刻为 15 分钟，津贴只计超过 8 小时的部分，变更从下一个适用工作日生效。</p>
       <h3>从一份晚饭到一份工作</h3>
       <div class="paper pad"><p>${ui.whoLink(HELPER)} 今晚${p.shift?'有 '+d.shift+' 小时的班，工资 '+cash(p.pay):'没有排班'}。${d.day===1?'第一天先排满六小时。':'昨天咖啡馆卖出 '+w.days.at(-2).meals+' 份晚餐。'}</p>
@@ -76,7 +76,8 @@
       <div><h3>核对延时津贴</h3><p>第五天起，法庭定期受理分账核对申请。调取考勤和两笔流水，再按事发当天的公约签发裁决。</p></div>
       <div><h3>读河湾周报</h3><p>每七天街坊选一次代表。点周报，试算两种打烊时间，挑一位改票的人看他这周在意什么。当选人优先提交一次提案，居民再表决。</p></div>
       <div><h3>经营晚风小摊</h3><p>按 M 或点地图上的小摊，七晚内试着攒够车钱、积累回头客、完成手作和街坊的约定。出餐会改变居民预算和咖啡馆客流。</p></div>
-      <small>20 位居民 · 本地规则模拟 · 河湾区 0.6</small>
+      <div><h3>住进河湾</h3><p>按 L 在旁观和住客视角间切换。到居民身边听他们的心愿。每个心愿可以订制或找伙伴合作，交付时可以分别推演两个结局。点顶部时钟查看会面和还款期限。</p></div>
+      <small>20 位居民 · 本地规则模拟 · 河湾区 0.7</small>
       <div class="row">${button('enter','去看第一张欠条','','primary')+button('roster','选一位居民')}</div>
       </div>`)
   }

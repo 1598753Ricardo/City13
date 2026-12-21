@@ -62,6 +62,13 @@
         (aid?`第 ${day(aid.t)} 天领过 ${aid.change} 元补助。`:''),'个人账本',last('rent'))
     }
     if(k==='loan'){
+      const a=w.life
+      if(a?.loan?.i===i){
+        const n=a.loan
+        return answer((n.direction==='borrow'?'你借了我的 16 元，':'我还欠你 16 元，')+'约好'+g.stamp(n.due)+'还。'+(w.t>n.due?'已经过期了。':''),'我们之间的欠条')
+      }
+      if(a?.credit[i]===-1)return answer('钱我收到了。你上回还得晚，下次我得多想想。','我们之间的旧账')
+      if(a?.credit[i]===1)return answer('上回那 16 元你按时还了，我记得。','我们之间的旧账')
       if(i===C){
         const s=w.story
         const person=/阿敏|护士/.test(q)?A:L
@@ -116,7 +123,12 @@
       return answer(`「${g.issues[m.kind].title}」这件事，${m.votes?'我投的是':'我现在倾向于'}${vote.value>0?'赞成':vote.value<0?'反对':'弃权'}。${vote.reason}`,
         m.votes?'我的表决记录':'当前意向')
     }
-    if(k==='dream')return answer(`${starts[i]}我想${d.goal}。`,'个人心愿')
+    if(k==='dream'){
+      const completed=g.life.done(w,i)
+      if(completed)return answer(g.life.result(i,completed.choice).letter,'已完成 · '+g.life.wishes[i].title)
+      if(w.life?.promise?.id===i)return answer('你已经答应我了。'+g.life.wishes[i].request,'和你的约定')
+      return answer(`${starts[i]}我想${d.goal}。`,'个人心愿')
+    }
     if(k==='today'){
       const place=p.trip?p.action:'在'+places[p.at].name+p.action
       return answer(`${starts[i]}我现在${place}。${p.mood>=75?'心情挺好。':p.mood<40?'心里有点堵。':'今天还过得去。'}`,'此刻的状态')

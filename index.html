@@ -8,6 +8,7 @@
   <title>第十三号城市 · 河湾区</title>
   <link rel="stylesheet" href="cafe/style.css">
   <link rel="stylesheet" href="cafe/stall.css">
+  <link rel="stylesheet" href="cafe/walk.css">
   <link rel="icon" href="cafe/bay.svg" type="image/svg+xml">
 </head>
 <body>
@@ -22,6 +23,11 @@
         <button data-do="speed" data-v="20" aria-label="二十倍速">20×</button>
         <button id="hour" data-do="hour" title="前进一小时（H）" aria-label="前进一小时"><i data-icon="skip"></i></button>
       </div>
+      <div id="walkTime">
+        <button data-do="life-wait" data-v="15">+15 分</button>
+        <button data-do="life-wait" data-v="60">+1 时</button>
+        <button data-do="life-sleep">过夜</button>
+      </div>
     </div>
     <div class="utility">
       <button data-do="press" id="press" title="河湾周报与选举" aria-label="河湾周报与选举"><i data-icon="news"></i><span>周报</span></button>
@@ -35,6 +41,12 @@
     <section id="street" aria-label="河湾区地图">
       <canvas id="map" aria-label="可拖动的街区。点建筑看活动，点小人看手记。也可从名册和地点列表选择。" tabindex="0"></canvas>
       <div id="pins"></div>
+      <div class="float" id="lifeStats"></div>
+      <div class="float" id="walkTools">
+        <button data-do="life-guide" aria-label="住客指南"><i data-icon="help"></i></button>
+        <button data-do="life-leave">回到旁观</button>
+      </div>
+      <nav class="float" id="walkBar" aria-label="步行路线"></nav>
       <button id="market" class="float" data-do="market">
         <canvas id="cartIcon" width="44" height="36" aria-hidden="true"></canvas>
         <span><small>七晚试营业</small><strong>晚风小摊</strong></span>
@@ -99,6 +111,7 @@
   <script src="cafe/council.js"></script>
   <script src="cafe/justice.js"></script>
   <script src="cafe/market.js"></script>
+  <script src="cafe/wishes.js"></script>
   <script src="cafe/model.js"></script>
   <script src="cafe/dialogue.js"></script>
   <script src="cafe/book.js"></script>
@@ -118,6 +131,7 @@
   <script src="cafe/court.js"></script>
   <script src="cafe/conversation.js"></script>
   <script src="cafe/stall.js"></script>
+  <script src="cafe/walk.js"></script>
   <script src="cafe/app.js"></script>
 </body>
 </html>

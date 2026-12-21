@@ -143,12 +143,13 @@
     g.election.settle(w,m)
   }
   function fair(w,m){
-    if(!active(w,'fair'))return
+    const session=active(w,'fair')
+    if(!session&&!g.life.reading(w))return
     if(m===1230){
-      const session=active(w,'fair')
       for(const p of w.p){
         if(p.trip||!p.ate||p.action==='上班'||p.action==='吃晚餐')continue
-        const selected=session.votes[p.i].value===1||people[p.i].trait==='好奇'
+        if(!session&&day(w.t)<=3&&p.i===C)continue
+        const selected=people[p.i].trait==='好奇'||(session?session.votes[p.i].value===1:p.i===L||p.ties[L]>=1||people[p.i].work===2)
         if(!selected)continue
         p.rest=0
         g.travel(w,p,g.PARK,'赴夜读会')
@@ -160,7 +161,7 @@
       const line=here.slice(offset).concat(here.slice(0,offset))
       const guests=line.map(p=>p.i)
       g.today(w).readers=guests.length
-      g.record(w,'meeting',guests,`临水公园的夜读会来了 ${guests.length} 人。`,'到场的人会互相交换图书，离得远或工作未结束的人可能赶不上。',{place:g.PARK})
+      g.record(w,'meeting',guests,`临水公园的夜读会来了 ${guests.length} 人。`,session?'到场的人会互相交换图书，离得远或工作未结束的人可能赶不上。':'林夏邀请街坊一起换书，活动由居民自己组织。',{place:g.PARK})
       for(let j=0;j<line.length;j++){
         const p=line[j],other=line[(j+1)%line.length]
         p.mood=Math.min(100,p.mood+4)

@@ -68,7 +68,7 @@
   const palette={ink:'#272539',skin:'#ffca92',cheek:'#e48766',shade:'#c17056',cream:'#fff0bd'}
   function person(b,i,x,y,pose={}){
     const {ctx,box,line,ellipse}=b,{ink,skin,cheek,shade,cream}=palette
-    const {hair,coat,cut}=game.people[i],{scale=1,flip=false,walk=0,blink=false,offer=false}=pose
+    const {hair,coat,cut}=pose.style||game.people[i],{scale=1,flip=false,walk=0,blink=false,offer=false}=pose
     const dark=mix(coat,'#1e1733',.37),light=mix(coat,'#fff6af',.27)
     ctx.save()
     ctx.translate(Math.round(x),Math.round(y))

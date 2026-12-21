@@ -2,7 +2,7 @@
 (function (game) {
   'use strict'
   const {C,L,A,SHOP,STORE,HELPER,PARK,places,people,clock,day,at,route,length}=game
-  const mealPrice=18,ricePrice=8,step=5
+  const ricePrice=8,step=5
   const policyFields={close:[16,17,18,19,20,21,22,23,24],rent:[18,26,34],voucher:[0,4,8]}
   const policyLabel={close:'咖啡馆打烊',rent:'每日房租',voucher:'套餐补贴'}
   function random(w) {
@@ -31,7 +31,10 @@
       totals.cafe+=value
       totals.subsidy+=subsidy
       if(kind==='breakfast')totals.breakfast++
-      else totals.meals++
+      else{
+        totals.meals++
+        if(totals.meals%4===0&&game.life.effect(w,C)==='coffee')game.life.income(w,C,4,'自己的咖啡机帮上了忙，店里每卖四份晚餐给一笔提成。')
+      }
     }else totals.store+=value
   }
   function changePolicy(w,key,v) {
@@ -77,7 +80,7 @@
     game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:6,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
+    const w={version:7,life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
       p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
@@ -108,6 +111,7 @@
     if(r.activity==='在家休息'&&m>=1380)p.action='睡觉'
   }
   function wishForDinner(w,p){
+    const mealPrice=game.life.mealPrice(w)
     const {voucher}=w.policy
     const granted=w.treasury>=voucher?voucher:0
     // The approved night schedule is posted publicly, overriding old information.
@@ -202,7 +206,10 @@
         p.action='上班'
         record(w,'work',[p.i],`${def.name}开始了今天的工作。`,`${places[def.work].name} · 预计 ${clock(p.end)} 下班。`,{place:def.work})
       }
-      if(m===p.end)game.wage(w,p)
+      if(m===p.end){
+        game.wage(w,p)
+        if(game.life.effect(w,p.i)==='craft')game.life.income(w,p.i,4,'多了一门手艺，下班时额外接了一份活。')
+      }
     }
     if(m===720){p.hunger=12;if(!p.shift)travel(w,p,PARK,'公园读书')}
     if((!p.shift||p.paid)&&!p.attempted&&m>=960&&p.hunger>=60)dinner(w,p,m)
@@ -224,7 +231,7 @@
       if(!b)continue
       a.chat=b.chat=true
       const first=!a.ties[b.i]
-      bond(w,a.i,b.i,1)
+      bond(w,a.i,b.i,[a,b].some(p=>game.life.effect(w,p.i)==='circle')?2:1)
       feeling(a,3);feeling(b,3)
       const speaker=people[a.i].trait==='热心'?b:a
       record(w,'talk',[a.i,b.i],`${people[a.i].name}和${people[b.i].name}${first?'第一次搭话':'又聊了一会儿'}。`,
@@ -243,6 +250,7 @@
       if(m>=960&&m<1320)chat(w)
       game.civicTick(w)
       game.justiceTick(w)
+      if(w.life)game.life.tick(w)
       game.election.closePoll(w)
     }
     return w

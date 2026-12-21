@@ -2,7 +2,8 @@
 (function(game){
   'use strict'
   const {integer,people,places,policyFields}=game
-  const storageKey='city13.river.book.6'
+  const storageKey='city13.river.book.7'
+  const stallKey='city13.river.book.6'
   const electionKey='city13.river.book.5'
   const courtKey='city13.river.book.4'
   const councilKey='city13.river.book.3'
@@ -71,8 +72,35 @@
     if(c.session===null)return c.next>w.t&&c.next<=w.t+5760
     return validMotion(c.session,w.t,false)&&c.session.posted===c.next
   }
+  function validLife(w){
+    const a=w.life
+    if(a===null)return true
+    if(!obj(a)||!list(a.credit,20,k=>integer(k,-1,1))||a.credit.length!==20||
+      !list(a.settled,20,k=>integer(k,0,game.day(w.t)))||a.settled.length!==20)return false
+    const n=a.loan
+    if(n!==null&&(!obj(n)||!pid(n.i)||!['borrow','lend'].includes(n.direction)||!time(n.opened)||
+      n.opened>w.t||n.due!==game.at(game.day(n.opened)+1,20)))return false
+    const today=game.day(w.t)
+    if(!obj(a)||!integer(a.origin,0,2)||!address(a.place)||!money(a.cash)||!integer(a.energy,0,12)||
+       !time(a.joined)||a.joined>w.t||!money(a.missed)||typeof a.picnic!=='boolean'||!integer(a.meals,0,2)||
+       !list(a.worked,2,i=>integer(i,0,4))||new Set(a.worked).size!==a.worked.length||
+       !list(a.friends,20,n=>integer(n,-5,20))||a.friends.length!==20||
+       !list(a.greeted,20,d=>integer(d,0,today))||a.greeted.length!==20||
+       !list(a.items,5,money)||a.items.length!==5||
+       !list(a.diary,42,r=>obj(r)&&time(r.t)&&r.t<=w.t&&okText(r.msg))||
+       !list(a.completed,20,r=>obj(r)&&pid(r.id)&&time(r.when)&&r.when>=a.joined&&r.when<=w.t&&
+         typeof r.joined==='boolean'&&typeof r.claimed==='boolean'&&(r.choice===undefined||integer(r.choice,0,1)))||
+       new Set(a.completed.map(r=>r.id)).size!==a.completed.length)return false
+    const q=a.promise
+    if(q===null)return true
+    if(!obj(q)||!pid(q.id)||game.life.done(w,q.id)||!time(q.opened)||q.opened<a.joined||q.opened>w.t||
+      q.until!==game.at(game.day(q.opened)+2,22,35)||q.until<=w.t)return false
+    if(q.stage==='meet')return time(q.meet)&&q.meet%1440===1335&&q.meet>q.opened&&q.meet<q.until&&q.meet+20>w.t
+    return (q.stage==='seek'||q.stage==='ready')&&q.meet===0
+  }
   function validWorld(w){
-    if(!obj(w)||w.version!==6||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
+    if(!obj(w)||w.version!==7||!time(w.t)||w.t<500||!integer(w.seq)||!integer(w.seed,1,2147483646)||!time(w.shower)||!money(w.treasury))return false
+    if(!validLife(w))return false
     if(!obj(w.policy)||!Object.entries(policyFields).every(([key,options])=>options.includes(w.policy[key])))return false
     if(!validCouncil(w)||!list(w.days,14,d=>obj(d)&&['day','cafe','breakfast','meals','store','subsidy','wages','rent','missed','shift','civicCost','aid','readers','levy'].every(k=>money(d[k])))||
       w.days.at(-1)?.day!==game.day(w.t))return false
@@ -83,11 +111,12 @@
       ['change','other','before','sub'].every(k=>!Object.hasOwn(e,k)||integer(e[k],-1e9,1e9)))
   }
   function validBook(b){
-    return obj(b)&&b.version===6&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
+    return obj(b)&&b.version===7&&pid(b.who)&&integer(b.active,0,2)&&integer(b.savedAt)&&
+      (b.playing===undefined||typeof b.playing==='boolean')&&
       typeof b.paused==='boolean'&&[1,5,20].includes(b.speed)&&[0,1,4].includes(b.away)&&
       list(b.slots,3,s=>s===null||obj(s)&&okText(s.origin)&&validWorld(s.world)&&validWorld(s.mark)&&
         (!Object.hasOwn(s,'visit')||validVisit(s.visit,s.world)))&&
-      b.slots.length===3&&!!b.slots[0]&&!!b.slots[b.active]
+      b.slots.length===3&&!!b.slots[0]&&!!b.slots[b.active]&&(!b.playing||b.paused&&!!b.slots[b.active].world.life)
   }
   function decode(raw){
     if(typeof raw!=='string'||raw.length>4000000)throw Error('invalid backup')
@@ -157,6 +186,23 @@
         }
       }
     }
+    if(book?.version===6){
+      for(const slot of book.slots){
+        if(slot===null)continue
+        for(const w of [slot.world,slot.mark]){
+          if(w.version!==6)throw Error('invalid timeline')
+          w.version=7
+          w.life=null
+        }
+      }
+      book.version=7
+    }
+    if(book?.version===7)for(const slot of book.slots){
+      if(!slot)continue
+      for(const w of [slot.world,slot.mark])if(w.life&&w.life.loan===undefined){
+        w.life.loan=null;w.life.credit=people.map(()=>0);w.life.settled=people.map(()=>0)
+      }
+    }
     if(!validBook(book))throw Error('invalid save')
     return book
   }
@@ -166,7 +212,7 @@
     delete s.visit
   }
   function newBook(){
-    return {version:6,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
+    return {version:7,active:0,slots:[slot(game.create(),'河湾区 · 第一天'),null,null],who:game.C,
       paused:false,speed:1,away:1,savedAt:Date.now()}
   }
   function validVisit(v,w) {
@@ -207,7 +253,7 @@
   }
   function load(storage) {
     try{
-      const raw=storage().getItem(storageKey)??storage().getItem(electionKey)??storage().getItem(courtKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
+      const raw=storage().getItem(storageKey)??storage().getItem(stallKey)??storage().getItem(electionKey)??storage().getItem(courtKey)??storage().getItem(councilKey)??storage().getItem(previousKey)
       if(raw===null)return {book:newBook(),elapsed:0}
       const book=decode(raw)
       const elapsed=resume(book,Date.now())
