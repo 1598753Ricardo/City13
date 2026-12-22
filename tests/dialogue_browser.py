@@ -7,8 +7,10 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'output' / 'playwright'
 OUT.mkdir(parents=True, exist_ok=True)
+from browser_runtime import launch_test_browser
+
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(channel='msedge')
+    browser = launch_test_browser(playwright)
     page = browser.new_page(offline=True, viewport={'width': 1280,'height': 720})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

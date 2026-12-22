@@ -28,6 +28,7 @@
     open('城市账本',`
       ${metrics([['市政余额',cash(w.treasury)],['今日工资',cash(d.wages)],['今日房租',cash(d.rent)]])}
       <p class="fine">今日房东缴回 ${cash(d.levy)} · 今日提案支出 ${cash(d.civicCost)} · 今日补贴 ${cash(d.subsidy)}</p>
+      ${d.visitorRent||d.groceries?`<p class="fine">房租中含住客实付 ${cash(d.visitorRent||0)}，便利店收到合租屋菜钱 ${cash(d.groceries||0)}。</p>`:''}
       ${gActive(w)}
       ${d.stallMeals?`<p class="note">晚风小摊 · 今天出餐 ${d.stallMeals} 份，收到 ${cash(d.stallSales)}（含小费）。</p>`:''}
       <hr><h3>调整${slotNames[ui.book.active]}规则</h3>
@@ -77,7 +78,8 @@
       <div><h3>读河湾周报</h3><p>每七天街坊选一次代表。点周报，试算两种打烊时间，挑一位改票的人看他这周在意什么。当选人优先提交一次提案，居民再表决。</p></div>
       <div><h3>经营晚风小摊</h3><p>按 M 或点地图上的小摊，七晚内试着攒够车钱、积累回头客、完成手作和街坊的约定。出餐会改变居民预算和咖啡馆客流。</p></div>
       <div><h3>住进河湾</h3><p>按 L 在旁观和住客视角间切换。到居民身边听他们的心愿。每个心愿可以订制或找伙伴合作，交付时可以分别推演两个结局。点顶部时钟查看会面和还款期限。</p></div>
-      <small>20 位居民 · 本地规则模拟 · 河湾区 0.7</small>
+      <div><h3>和街坊合租</h3><p>领房卡后按 R，和一位熟人合住三晚。布置家具、做家务、安排晚饭，或在室友失去晚班时帮忙补一部分房租。每次清晨六点一起结账。</p></div>
+      <small>20 位居民 · 本地规则模拟 · 河湾区 0.8</small>
       <div class="row">${button('enter','去看第一张欠条','','primary')+button('roster','选一位居民')}</div>
       </div>`)
   }

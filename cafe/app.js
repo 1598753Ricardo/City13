@@ -133,6 +133,11 @@
   }
   function dispatch(action,value=''){
     const b=ui.book,w=ui.w,n=+value
+    if(action.startsWith('flat-')){
+      if(!b.playing)dispatch('life-start')
+      if(w.life)ui.flat.act(action.slice(5),value)
+      return
+    }
     if(action.startsWith('life-')){
       if(action==='life-start'){
         hold();close()
@@ -402,6 +407,7 @@
       dispatch(ui.book.playing?'life-leave':'life-start')
       return
     }
+    if(e.code==='KeyR'){e.preventDefault();dispatch('flat-open');return}
     if(ui.book.playing){
       const m=ui.w.life.place
       const step={KeyW:-4,KeyA:-1,KeyS:4,KeyD:1,ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.code]

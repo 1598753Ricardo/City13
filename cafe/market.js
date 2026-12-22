@@ -101,6 +101,7 @@
     const baseline=s.permit?null:g.predict(w,closing-opening)
     const diners=baseline?baseline.p.filter(p=>p.dinner==='套餐').map(p=>p.i):[]
     const n={
+      partner:g.housing.team(w)?.id??null,
       site,price,stock,gifts,promise,repeat:0,day:quote.day,cost:quote.cost,kept:s.kept,opening:s.cash,remaining:stock,
       baseline:baseline?g.today(baseline).meals:0,diners,queue:[],tickets:[],prepared:[],income:0,tips:0,manual:0,free:0,referred:[],
       missed:0,waste:0,combo:0,record:0,secrets:0,auto:!!s.permit,ready:w.t,latest:'开张了，先看看哪位街坊过来。'
@@ -117,8 +118,9 @@
     if(!n||n.queue.length>=n.remaining||n.queue.length>=4||getTime(w)>=closing)return null
     // A visitor who owes rent may accept a free meal, but cannot be charged without consent.
     const reserve=n.gifts-n.free-n.queue.filter(o=>o.free).length
-    const free=reserve>0&&(p.cash-n.price<w.policy.rent+p.reserve||p.rentDue>0||!p.shift)
-    if(!free&&(p.cash<n.price+w.policy.rent||p.rentDue>0))return null
+    const rent=g.housing.rent(w,p.i)
+    const free=reserve>0&&(p.cash-n.price<rent+p.reserve||p.rentDue>0||!p.shift)
+    if(!free&&(p.cash<n.price+rent||p.rentDue>0))return null
     if(!free&&getTime(w)<1140&&n.remaining-n.queue.length<=reserve)return null
     const repeat=Math.min(s.visits[p.i],2)
     const dist=g.length(g.route(p.at,n.site))
@@ -126,7 +128,7 @@
     const extra=(n.site===PARK&&g.active(w,'fair')?8:0)+(s.gear.includes('light')?4:0)+(!s.permit&&s.nights.at(-1)?.met?2:0)
     const priceEffect=free?5:(12-n.price)*1.25
     const competition=(w.treasury>=w.policy.voucher&&getTime(w)<g.closing(w)*60)?w.policy.voucher*.5:0
-    const reach=8+(p.i*13+day(w.t)*7)%6+priceEffect+repeat*3+extra-competition
+    const reach=8+(p.i*13+day(w.t)*7)%6+priceEffect+repeat*3+extra-competition+(n.partner!=null?4:0)
     if(dist>reach||w.t+Math.ceil(dist/4)*5>=endOfNight(n))return null
     if(def.trait==='节俭'&&n.price===16&&!free&&!repeat)return null
     // The first three evenings contain a timed observation at the café.
@@ -171,7 +173,7 @@
     if(p.cash<basic){lose(w,o,'的钱不够');return}
     const remembered=o.usual&&!o.asked&&!automatic
     const tipLimit=(fast?(n.combo>=2?3:2):0)+(remembered?2:0)
-    const tip=o.free?0:Math.min(tipLimit,Math.max(0,p.cash-basic-w.policy.rent-p.reserve))
+    const tip=o.free?0:Math.min(tipLimit,Math.max(0,p.cash-basic-g.housing.rent(w,p.i)-p.reserve))
     const price=basic+tip
     const dish=recipes[o.dish].name
     const resident=people[o.id].name
@@ -179,6 +181,15 @@
     n.tickets.push({id:o.id,dish:o.dish,t:w.t,price,tip,manual:!automatic,free:o.free,remembered})
     p.cash-=price
     n.tips+=tip;n.income+=price;s.cash+=price;n.remaining--
+    if(n.partner!=null&&!o.free){
+      // The resident's cut is an actual transfer from this sale. No pay on donated meals.
+      n.cost+=2;s.cash-=2
+      const team=g.housing.team(w)
+      if(team&&team.id===n.partner)team.paid+=2
+      w.p[n.partner].cash+=2
+      g.today(w).wages+=2
+      g.record(w,'income',[n.partner],`${people[n.partner].name}分到 2 元夜市收入。`,'昨晚一起做了招牌，晚风的每份付费餐分 2 元。',{place:n.site,change:2})
+    }
     if(!automatic)n.manual++
     if(o.free)n.free++
     if(fast)n.combo++
@@ -213,7 +224,7 @@
       g.record(w,'stall',[],'晚风常驻摊结束营业。',`出餐 ${n.tickets.length} 份，净收入 ${n.income-n.cost} 元。`,{place:n.site})
       return
     }
-    const row={day:n.day,site:n.site,price:n.price,stock:n.stock,kept:n.kept,carry:s.kept,
+    const row={day:n.day,site:n.site,price:n.price,stock:n.stock,kept:n.kept,carry:s.kept,partner:n.partner??null,
       cost:n.cost,income:n.income,tips:n.tips,free:n.free,manual:n.manual,waste:n.waste,promise:n.promise,repeat:n.repeat,referred:n.referred,
       unsold:n.remaining-s.kept,missed:n.missed,baseline:n.baseline,meals:d.meals,
       record:n.record,tickets:n.tickets,diverted:n.tickets.filter(o=>n.diners.includes(o.id)).map(o=>o.id)}
@@ -370,7 +381,7 @@
       if(!n||!station(n.site)||!integer(n.day,last+1,day(w.t))||![8,12,16].includes(n.price)||
         !ids(n.referred)||!integer(n.stock,1,16)||!integer(n.promise,0,6)||![i%7,(i+1)%7].includes(n.promise)||
         ![n.waste,n.missed,n.record,n.baseline].every(count)||n.kept!==kept||
-        n.cost!==station(n.site).fee+(n.stock-kept)*unit||!Array.isArray(n.tickets)||n.tickets.length>n.stock)return false
+        n.partner!=null&&!person(n.partner)||!Array.isArray(n.tickets)||n.tickets.length>n.stock)return false
       const served=new Set()
       let gross=0,tips=0,repeat=0,free=0,manual=0
       for(const t of n.tickets){
@@ -382,6 +393,7 @@
         if(visits[t.id]++)repeat++
       }
       if(n.income!==gross||n.tips!==tips||n.free!==free||n.manual!==manual||n.repeat!==repeat)return false
+      if(n.cost!==station(n.site).fee+(n.stock-kept)*unit+(n.partner!=null?(n.tickets.length-free)*2:0))return false
       if(n===s.live){
         if(n.opening!==funds||n.day!==day(w.t)||getTime(w)<opening||getTime(w)>=closing||
           !integer(n.remaining,0,n.stock)||n.remaining+n.waste+served.size!==n.stock||!integer(n.gifts,0,2)||

@@ -37,7 +37,7 @@
   }
   function petition(w) {
     const yesterday=w.days.at(-2)
-    const need=w.p.filter(p=>p.rentDue>0||p.cash<w.policy.rent).sort((a,b)=>b.rentDue-a.rentDue||a.cash-b.cash)
+    const need=w.p.filter(p=>p.rentDue>0||p.cash<g.housing.rent(w,p.i)).sort((a,b)=>b.rentDue-a.rentDue||a.cash-b.cash)
     const reason=w.p[HELPER].pay<42&&w.policy.close<21
     const previous=w.civic.past[0]
     let kind,author,text,names=[]

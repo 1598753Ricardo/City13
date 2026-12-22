@@ -34,6 +34,7 @@
     const can=quote&&s.cash>=quote.cost
     const quest=c.promises[plan.promise]
     const start=c.nightDay(w)
+    const team=g.housing.team(w,start)
     return `<div class="cartGrid">
       <section class="menuMap">
         <div class="row spread"><h2>今晚，在哪儿支摊？</h2>${views(s)}</div>
@@ -65,7 +66,8 @@
         <div class="options">${[0,1,2].filter(v=>v<=plan.stock).map(v=>option('gifts',v?v+' 份':'不预留',v,v===plan.gifts)).join('')}</div>
         <p class="fine">免费招待手头紧的街坊。19:00 后，剩余名额也可以卖出。</p>
         <div class="billLine"><span>摊费 ${cash(quote.fee)} ＋ 进货 ${cash(quote.purchase)}</span><b>−${cash(quote.cost)}</b></div>
-        <p class="fine">${can?`卖出 ${Math.ceil(quote.cost/plan.price)} 份付费餐即可回本。`:'周转金不足，换个摊位或少备一点。'}</p>
+        ${team?`<p class="miniPromise">${who(team.id)}帮忙招客，范围多 4 格，每份付费餐分给室友 2 元。</p>`:''}
+        <p class="fine">${can?`卖出 ${Math.ceil(quote.cost/(plan.price-(team?2:0)))} 份付费餐可回本。`:'周转金不足，换个摊位或少备一点。'}</p>
         ${tool('begin',`开摊 · 第 ${start} 天 16:00 ${ico('next')}`,'','primary wide startSale',disabled(can))}
         <p class="fine">开摊推进全城时间，20:35 收摊。期间居民照常行动、投票和结账。</p>
       </section>
@@ -168,11 +170,12 @@
       <div class="row spread"><h2>${headline}</h2><span class="tag">${title(n.site)} · 第 ${n.day} 天</span></div>
       ${certificate?targetCards(s):''}
       <div class="cashSlip">
-        <div><small>进货和摊费</small><b>−${cash(n.cost)}</b></div>
+        <div><small>${n.partner!=null?'含室友分成的支出':'进货和摊费'}</small><b>−${cash(n.cost)}</b></div>
         <div><small>收入含小费 ${cash(n.tips)}</small><b>+${cash(n.income)}</b></div>
         <div><small>本晚净收入</small><b class="${profit<0?'minus':'plus'}">${money(profit)}</b></div>
       </div>
       <p>卖出 ${n.tickets.length-n.free} 份，送出 ${n.free} 份。手作 ${n.manual} 份，最高连击 ${n.record}。${n.repeat} 位回头客，${n.missed} 位没等到。${n.waste?'做错损耗 '+n.waste+' 份。':''}${n.carry?'留存 '+n.carry+' 份。':''}${n.unsold?'剩余报废 '+n.unsold+' 份。':''}</p>
+      ${n.partner!=null?`<p>${who(n.partner)}分到 ${(n.tickets.length-n.free)*2} 元，已逐单付清。</p>`:''}
       <div class="promiseResult"><b>${n.met?'✓ 守约':'未达成'} · ${who(errand.who)}的约定</b>　${errand.ask}${n.met&&i<6?' 下一晚有街坊帮你招客。':''}</div>
       <h3>同一个傍晚，如果你没开摊……</h3>
       <table><thead><tr><th>对照至 20:35</th><th>不开摊</th><th>实际</th></tr></thead>

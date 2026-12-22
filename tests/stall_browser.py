@@ -7,8 +7,10 @@ root=Path(__file__).resolve().parents[1]
 out=root/'output'/'playwright'
 out.mkdir(parents=True,exist_ok=True)
 errors=[]
+from browser_runtime import launch_test_browser
+
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(channel='msedge')
+    browser=launch_test_browser(pw)
     p=browser.new_page(offline=True,viewport={'width':1366,'height':840})
     p.set_default_timeout(3500)
     p.on('console',lambda x:errors.append(x.text) if x.type=='error' else None)

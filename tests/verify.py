@@ -3,8 +3,10 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 url = (Path(__file__).resolve().parents[1] / "CITY13.html").as_uri()
+from browser_runtime import launch_test_browser
+
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel="msedge")
+    browser = launch_test_browser(pw)
     context = browser.new_context(offline=True)
     page = context.new_page()
     errors = []

@@ -31,7 +31,7 @@
   function slips(w){
     const s=w.story,open=s.slips.filter(n=>n.paid===null).reduce((a,n)=>a+n.amount,0)
     return `<div class="row spread"><h2>陈远的账本</h2>${button('resident','跟随陈远',C,'link')}</div>
-      <div class="pad">${ui.metrics([['现钱',cash(w.p[C].cash)],['待还给我',cash(open)],['明早房租',cash(w.policy.rent)]])}</div>
+      <div class="pad">${ui.metrics([['现钱',cash(w.p[C].cash)],['待还给我',cash(open)],['明早房租',cash(game.housing.rent(w,C))]])}</div>
       ${s.evidence?button('evidence',ico('branch')+'如果他忘了呢？','','primary wide pad'):
       '<p class="fine pad">第二天 09:05，再来看看这笔账会不会改变他的选择。</p>'}
       ${s.slips.map(n=>slip(n,w.t)).join('')}

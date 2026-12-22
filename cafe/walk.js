@@ -63,6 +63,8 @@
       if(q?.stage==='seek'&&task(w).partner===i&&a.items[task(w).item]&&a.friends[i]>=1)
         action+=btn('invite','带材料约见面','','primary')
       if(a.greeted[i]!==day(w.t))action+=btn('greet','打招呼 · 10 分',i)
+      if(!g.housing.active(w)&&a.friends[i]>0)action+=button('flat-offer','邀请合租',i,'secondary')
+      if(g.housing.active(w)?.id===i)action+=button('flat-open','合租屋','','secondary')
       action+=btn('chat','聊聊',i,'link')
     }
     open(who(i)+'的心愿',`<div class="row profile">${face(i)}<div><h2>${wish.title}</h2>
@@ -186,17 +188,21 @@
     const a=w.life,k=a.place,p=places[k],here=lives(w,k)
     const id=l.supplies.findIndex(s=>s.place===k),item=l.supplies[id]
     const jobs=item?`<div class="localAction">
-      <b>${item.work}</b><small>2 小时 · ${a.origin===1?2:3} 体力 · 工钱 ${cash(item.wage)}＋${item.name}</small>
+      <b>${item.work}</b><small>2 小时 · ${g.housing.effort(w)} 体力 · 工钱 ${cash(item.wage)}＋${item.name}</small>
       <div class="row">${btn('work',a.worked.includes(id)?'本班已完成':a.worked.length===2?'今天已满两班':'来帮工',id,'secondary',a.worked.includes(id)||a.worked.length===2?'disabled':'')}
       ${btn('trade','买'+item.name+' '+cash(l.cost(w,id)),id,'link')}</div></div>`:''
     const actions=[]
-    if(k===l.home)actions.push(btn('sleep','回宿舍休息'))
+    if(k===l.home&&!g.housing.active(w))actions.push(btn('sleep','回宿舍休息'))
     if(k===SHOP||k===STORE)actions.push(btn('eat',k===SHOP?'点餐 ¥'+l.mealPrice(w)+' · 体力 +6':'买饭团 ¥8 · 体力 +3'))
     if(k===4&&l.letters(w).length)actions.push(btn('mail','取回信 · '+l.letters(w).length+' 封','','primary'))
     if(k===PARK)actions.push(btn('rest','歇脚 · 30 分钟'))
     const priority=here.filter(p=>p.i===C||p.i===a.promise?.id||p.i===task(w)?.partner)
     const sorted=priority.concat(here.filter(p=>!priority.includes(p)))
+    const lease=g.housing.active(w)
+    const text=lease?who(lease.id)+' · 合租第 '+g.housing.night(lease)+' 晚':a.house.debt?'补交欠租 · '+cash(a.house.debt):'找室友 · 合租三晚'
     return `<div class="row spread"><h2>${p.name}</h2>${btn('places','全部地点','','link')}</div>
+      ${button('flat-open',ico('place')+text+ico('next'),'','moveIn wide','title="合租屋（R）"')}
+      ${lease?`<p class="fine">家在${places[g.housing.address(lease)].name} · 你下次应付 ${cash(g.housing.split(w,lease.plan).mine+a.house.debt)}。${lease.ready?'晚饭已备好。':''}</p>`:''}
       ${a.promise?routeAction(w):a.completed.length===20?'<div class="quest">全城 20 个心愿都已点亮！去心愿册回看故事。</div>':
         '<p class="fine pad">点街坊听心愿，点地图上的房子看路线。行动才会推进时间。</p>'}
       ${banner?`<p class="walkNote" role="status">${banner}</p>`:''}
@@ -224,7 +230,11 @@
   }
   function nextPlace(w){
     const a=w.life,q=a.promise
-    if(!q)return l.letters(w).length?4:null
+    if(!q){
+      const lease=g.housing.active(w)
+      if(lease&&lease.ready)return g.housing.address(lease)
+      return l.letters(w).length?4:lease?g.housing.address(lease):null
+    }
     const s=l.wishes[q.id]
     if(q.stage==='meet')return PARK
     if(q.stage==='ready')return atPlace(q.id)
@@ -300,6 +310,7 @@
     if(key==='finish')return decide()
     if(key==='preview')return preview()
     if(key==='sleep'){
+      if(g.housing.active(w))return ui.flat.act('sleep')
       return open('白帆宿舍',`<p>住宿后整座城一起前进。街坊会自行完成工作、约定和投票。</p>
       ${a.promise?`<div class="note pad">你还有一个约定，请留意时限。${a.promise.stage==='meet'?'会面在'+stamp(a.promise.meet):'交付截止于'+stamp(a.promise.until)}。</div>`:''}
       <div class="row pad">${btn('bed','付 '+cash(l.room(w))+' · 07:30 满体力','1','primary',a.cash<l.room(w)?'disabled':'')}

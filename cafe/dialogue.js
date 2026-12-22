@@ -3,6 +3,7 @@
   'use strict'
   const {people,places,C,L,A,HELPER,SHOP,day,stamp,clock}=g
   const topics=[
+    ['home','你想找室友吗？',/室友|合租|搭伙|同居|合住/],
     ['cart','你去过晚风小摊吗？',/晚风|小摊|老样子|常点|摊主|暖心餐/],
     ['election','你选谁当代表？',/周报|选举|代表|改票|选谁|投给|当选|竞选/],
     ['hearing','津贴结清了吗？',/津贴|打卡|核对申请|法庭|判决|案件|裁决|补款/],
@@ -29,6 +30,17 @@
     const p=w.p[i],d=people[i]
     const last=kind=>w.log.findLast(e=>e.ids.includes(i)&&e.kind===kind)
     const answer=(line,source,e)=>({line,source:(e?stamp(e.t)+' · ':'')+source})
+    if(k==='home'){
+      const l=g.housing.active(w)
+      if(l?.id===i){
+        const meal=l.ready?'家里已经备好晚饭了。':''
+        const balance=p.cash<g.housing.rent(w,i)+p.rentDue?'这次手头有点紧，咱们能商量一下吗？':'这笔钱我已经留出来了。'
+        return answer(`我们合住第 ${g.housing.night(l)} 晚，我明早分摊 ${g.housing.rent(w,i)} 元。${balance}${meal}`,'合租约定')
+      }
+      if(w.life?.house.albums.some(pic=>pic.id===i))return answer('我还留着咱们的合影。要再一起住几晚吗？','合租相册')
+      if(!w.life||w.life.friends[i]<1)return answer('咱俩还不太熟。先来我这儿打个招呼吧。','街坊交情')
+      return answer(`可以来${places[d.home].name}住三晚。先当面说好，每天的租金怎么分。`,'住处')
+    }
     if(k==='cart'){
       const s=w.market,visits=s.visits[i]
       const receipt=w.log.findLast(e=>e.cart&&e.ids[0]===i)
@@ -57,8 +69,8 @@
     }
     if(k==='rent'){
       const aid=last('aid')
-      const due=p.rentDue?`还欠 ${p.rentDue} 元。`:p.cash<w.policy.rent?'手里的钱还不够再交一天。':'下一笔房租已经留够。'
-      return answer(`我住在${places[d.home].name}，每天 ${w.policy.rent} 元，身上还剩 ${p.cash} 元。${due}`+
+      const due=p.rentDue?`还欠 ${p.rentDue} 元。`:p.cash<g.housing.rent(w,i)?'手里的钱还不够再交一天。':'下一笔房租已经留够。'
+      return answer(`我住在${places[d.home].name}，每天 ${g.housing.rent(w,i)} 元，身上还剩 ${p.cash} 元。${due}`+
         (aid?`第 ${day(aid.t)} 天领过 ${aid.change} 元补助。`:''),'个人账本',last('rent'))
     }
     if(k==='loan'){

@@ -80,7 +80,7 @@
     game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:7,life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
+    const w={version:8,life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
       p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
@@ -107,6 +107,7 @@
     const r=p.trip
     p.trip=null;p.at=r.to;p.action=r.activity
     if(r.activity==='买晚餐')eat(w,p,m)
+    if(r.activity==='回家吃饭')game.housing.serve(w,p)
     if(r.activity==='散步')p.rest=w.t+35
     if(r.activity==='在家休息'&&m>=1380)p.action='睡觉'
   }
@@ -116,18 +117,19 @@
     const granted=w.treasury>=voucher?voucher:0
     // The approved night schedule is posted publicly, overriding old information.
     const memory=!game.active(w,'late')&&p.known&&w.t-p.known.time<2880?p.known:null
-    const affordable=p.cash-(mealPrice-granted)>=w.policy.rent+p.reserve
+    const affordable=p.cash-(mealPrice-granted)>=game.housing.rent(w,p.i)+p.reserve
     return {memory,price:mealPrice-granted,granted,affordable}
   }
   function dinner(w,p,m){
     if(p.attempted||p.trip)return
     p.attempted=true
+    if(game.housing.dinner(w,p))return
     if(w.market.live&&game.cart.offer(w,p))return
     const {price,memory,affordable}=wishForDinner(w,p)
     let dest=SHOP,why
     if(!affordable){
       dest=STORE
-      why=`手头 ${p.cash} 元，明天交租 ${w.policy.rent} 元，还想留 ${p.reserve} 元。今天套餐要 ${price} 元。`
+      why=`手头 ${p.cash} 元，明天交租 ${game.housing.rent(w,p.i)} 元，还想留 ${p.reserve} 元。今天套餐要 ${price} 元。`
     }else if(memory&&m>=memory.close*60){
       dest=STORE
       why=`还记得${game.stamp(memory.time)} 看到的门牌，${memory.close} 点打烊，今天直接买饭团。`
@@ -172,6 +174,7 @@
       {place:p.at,change:-cost,sub})
   }
   function collectRent(w,p) {
+    if(game.housing.bill(w,p))return
     const due=w.policy.rent+p.rentDue
     const paid=Math.min(due,p.cash)
     p.cash-=paid;p.rentDue=due-paid
@@ -251,6 +254,7 @@
       game.civicTick(w)
       game.justiceTick(w)
       if(w.life)game.life.tick(w)
+      if(game.housing.active(w))game.housing.tick(w)
       game.election.closePoll(w)
     }
     return w

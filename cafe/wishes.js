@@ -92,7 +92,7 @@
   }
   function join(w,origin) {
     if(w.life||!integer(origin,0,2))return false
-    w.life={origin,place:SHOP,cash:38,energy:10,joined:w.t,completed:[],promise:null,
+    w.life={origin,place:SHOP,cash:38,energy:10,joined:w.t,completed:[],promise:null,house:g.housing.fresh(),
       friends:people.map(()=>0),greeted:people.map(()=>0),items:supplies.map(()=>0),
       worked:[],picnic:false,meals:0,diary:[],missed:0,loan:null,credit:people.map(()=>0),settled:people.map(()=>0)}
     note(w,'拿到白帆宿舍的房卡。在晨光咖啡起步，口袋里有 38 元。')
@@ -157,7 +157,7 @@
     if(time(w)<420||time(w)+minutes>close)return '店里现在接不了这单，明天 07:00 再来。'
     if(work){
       if(a.worked.length>=2||a.worked.includes(id))return '每家店每天一班，每天最多两班。'
-      const effort=a.origin===1?2:3
+      const effort=g.housing.effort(w)
       if(a.energy<effort)return '体力不够，先去吃饭或休息。'
       a.energy-=effort
       a.worked.push(id)
@@ -292,6 +292,7 @@
     return ''
   }
   function sleep(w,paid){
+    if(g.housing.active(w))return g.housing.sleep(w)
     const a=w.life,fee=paid?room(w):0
     if(a.cash<fee)return '钱不够，今晚可以值班换宿。'
     const target=at(day(w.t)+(time(w)<360?0:1),paid?7:10,paid?30:0)
@@ -324,10 +325,10 @@
     if(a.settled[i]===day(w.t))return '今天刚结过账，改天再说吧。'
     if(direction==='borrow'){
       if(a.friends[i]<(a.credit[i]===-1?4:2))return a.credit[i]===-1?'上次晚还了，交情要到 4 点才肯再借。':'交情达到 2 点才好开口。'
-      if(p.cash-amount<w.policy.rent+p.rentDue+p.reserve+(p.ate?0:8))return '留够房租、饭钱和备用金后，对方拿不出 16 元。'
+      if(p.cash-amount<g.housing.rent(w,i)+p.rentDue+p.reserve+(p.ate?0:8))return '留够房租、饭钱和备用金后，对方拿不出 16 元。'
     }else if(direction==='lend'){
       if(a.friends[i]<1)return '先打个招呼，互相认识一下。'
-      if(p.cash>=w.policy.rent+p.rentDue+p.reserve+8)return '对方目前不缺钱。'
+      if(p.cash>=g.housing.rent(w,i)+p.rentDue+p.reserve+8)return '对方目前不缺钱。'
       if(a.cash<amount)return '你的现金不够。'
     }else return '没有这个选项。'
     return ''
@@ -351,7 +352,7 @@
     if(mine&&(kind!=='pay'||!here(w,id)&&a.place!==4))return '当面归还或去河湾邮局转账。'
     if(mine&&a.cash<amount)return '还差 '+(amount-a.cash)+' 元，先去打工吧。'
     if(!mine&&!['forgive','auto'].includes(kind))return '等对方还款，或把它当作礼物。'
-    if(kind==='auto'&&(w.t<n.due||p.cash<amount+w.policy.rent+p.rentDue))return '还要等一等。'
+    if(kind==='auto'&&(w.t<n.due||p.cash<amount+g.housing.rent(w,id)+p.rentDue))return '还要等一等。'
     const gift=kind==='forgive',late=w.t>n.due
     const delta=gift?0:mine?amount:-amount
     a.cash-=delta;p.cash+=delta
@@ -431,6 +432,6 @@
     const rows=[run(0),run(1)]
     return rows.every(Boolean)?rows:null
   }
-  Object.assign(g,{life:{home,origins,supplies,wishes,benefits,done,effect,result,compare,mealPrice,here,duration,cost,room,openHours,reading,terms,issue,repay,
+  Object.assign(g,{life:{home,origins,supplies,wishes,benefits,done,effect,result,compare,mealPrice,here,duration,cost,room,openHours,reading,terms,issue,repay,note,gain,
     join,move,accept,greet,trade,buy,invite,finish,miss,rest,dine,sleep,collect,letters,meetTime,tick,income}})
 })(Bay)

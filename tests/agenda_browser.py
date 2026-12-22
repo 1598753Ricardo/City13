@@ -6,8 +6,10 @@ ROOT=Path(__file__).resolve().parents[1]
 url=(ROOT/'index.html').as_uri()
 out=ROOT/'output'/'playwright'
 out.mkdir(parents=True,exist_ok=True)
+from browser_runtime import launch_test_browser
+
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(channel='msedge')
+    browser=launch_test_browser(pw)
     ctx=browser.new_context(offline=True,viewport={'width':1366,'height':850})
     errors=[]
     def start_page(inject=None):

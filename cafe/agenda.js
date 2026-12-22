@@ -9,6 +9,13 @@
       if(end>w.t)entries.push({key,t,end,title,why,action})
     }
     const a=w.life,q=a?.promise,n=a?.loan
+    const lease=g.housing.active(w)
+    if(lease){
+      const deadline=g.housing.nextDue(lease)
+      const person=people[lease.id].name
+      add('flat',lease.signed,deadline,'合租第 '+g.housing.night(lease)+' 晚',
+        `和${person}合住，下次应付 ${g.housing.split(w,lease.plan).mine+a.house.debt} 元。${lease.ready?'晚餐已备好。':'可以在收租前调整补缺安排。'}`,'flat-open')
+    }
     if(q){
       const wish=g.life.wishes[q.id]
       if(q.stage==='meet'){

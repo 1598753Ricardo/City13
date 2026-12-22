@@ -10,8 +10,10 @@ OUT = ROOT / 'output' / 'playwright'
 OUT.mkdir(parents=True, exist_ok=True)
 errors = []
 requests = []
+from browser_runtime import launch_test_browser
+
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel='msedge')
+    browser = launch_test_browser(pw)
     context = browser.new_context(offline=True, viewport={'width': 1440, 'height': 900})
     page = context.new_page()
     # Never spend real time waiting for city ticks. Drive the actual 20× control

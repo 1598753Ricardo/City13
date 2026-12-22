@@ -27,7 +27,7 @@
         break
       case 'rent':
         if(w.p[i].rentDue)r.unpaid++
-        if(w.p[i].cash<w.policy.rent||w.p[i].rentDue){r.short++;r.lastRent=e.t}
+        if(w.p[i].cash<g.housing.rent(w,i)||w.p[i].rentDue){r.short++;r.lastRent=e.t}
         break
       case 'shift':
         if(i===HELPER&&w.p[i].pay<42){r.cut++;r.lastCut=e.t}

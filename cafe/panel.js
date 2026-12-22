@@ -37,7 +37,7 @@
     const d=people[i],p=w.p[i]
     const salary=p.shift?`${clock(p.start)} – ${clock(p.end)}　底薪 ${cash(p.pay)}`:'今天休班'
     const completed=game.life.done(w,i)
-    const rows=[['心愿',completed?'✓ '+game.life.result(i,completed.choice).label:d.goal],['班次',salary],['住处',locationLink(d.home)+'　'+(p.rentDue?`欠租 ${cash(p.rentDue)}`:`日租 ${cash(w.policy.rent)}`)]]
+    const rows=[['心愿',completed?'✓ '+game.life.result(i,completed.choice).label:d.goal],['班次',salary],['住处',locationLink(d.home)+'　'+(p.rentDue?`欠租 ${cash(p.rentDue)}`:`日租 ${cash(game.housing.rent(w,i))}`)]]
     const title=`<div class="profile row">${face(i)}
       <div><h2>${d.name}</h2><small>${d.job} · ${d.trait}</small></div>
       ${button('talk','聊聊',i,'link talk')}
@@ -46,6 +46,7 @@
       ${metrics([['余额',cash(p.cash),'wallet'],['心情',p.mood,'happy',true],['饥饿',p.hunger,'food',true]])}
       <dl class="goals">${rows.map(([key,v])=>`<div><dt>${key}</dt><dd>${v}</dd></div>`).join('')}</dl>
       ${button('life-start',ico('person')+ui.walk.tip(w)+' '+ico('next'),'','moveIn wide','title="住进河湾（L）"')}
+      ${game.housing.active(w)?.id===i?button('flat-open','回合租屋 · 第 '+game.housing.night(game.housing.active(w))+' 晚','','secondary wide pad'):''}
       ${completed?`<p class="walkNote">${game.life.benefits[game.life.effect(w,i)]}</p>`:''}
       <div class="tabset">${tabs('detail',[['diary','生活手记'],['ties','关系'],['ledger','收支']],ui.detail)}</div>`
     if(ui.detail==='ties'){
@@ -70,6 +71,8 @@
     const jobs=people.filter(a=>a.work===k||a.home===k)
     const here=inside.map(a=>personRow(a.i)).join('')||'<p class="fine">此刻没有人在这里。</p>'
     let action=''
+    const lease=game.housing.active(w)
+    if(lease&&game.housing.address(lease)===k)action=button('flat-open','与'+people[lease.id].name+'的合租屋','','primary pad wide')
     if(w.market.live?.site===k)action=button('market','回晚风小摊接单','','primary pad wide')
     if(k===SHOP)action=`<div class="paper pad"><h3>07:00 – ${game.closing(w)}:00</h3>
       ${game.active(w,'late')?'<p>市政延时营业计划执行中</p>':''}

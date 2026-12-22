@@ -37,7 +37,7 @@
     return {choice:'lend',slip:past?.id??null,reason:`${why}垫 ${breakfast} 元后还剩 ${cash-breakfast} 元，够交房租。`}
   }
   function facts(w,who) {
-    return {cash:w.p[C].cash,rent:w.policy.rent+w.p[C].rentDue,now:w.t,who,memory:structuredClone(w.story.memory)}
+    return {cash:w.p[C].cash,rent:game.housing.rent(w,C)+w.p[C].rentDue,now:w.t,who,memory:structuredClone(w.story.memory)}
   }
   function compare(evidence) {
     if(!evidence)return []

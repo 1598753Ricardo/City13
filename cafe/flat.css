@@ -1,0 +1,39 @@
+.flatNav{display:flex;gap:5px;margin-bottom:14px;border-bottom:1px solid #b8b294}
+.flatTab{flex:1;white-space:nowrap;padding:9px 6px;border-radius:6px 6px 0 0}
+.flatTab[aria-pressed=true]{background:#205a4f;color:#ffefc3}
+.flat .housePerson{border-bottom:1px dashed #d5cbb1;padding:12px 0}
+.flatChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.flat .option{border:1px solid #bfac8c;background:#fffbf0;color:#57432a}
+.flat .option[aria-pressed=true]{background:#fbe2a4;box-shadow:inset 0 0 0 1px #995934;border-color:#995934}
+.flatNotice{padding:9px 14px;background:#f7e4be;color:#753d20;border-radius:6px;font-size:14px}
+.roomScene{position:relative;margin:10px 0 12px;background:#342a35;border-radius:9px;overflow:hidden}
+#flatScene,.souvenir canvas{width:100%;height:auto;display:block}
+.roomPin{position:absolute;color:#ffeec9;background:#1a3b3b;border:1px solid #f9f3c7;transform:translate(-50%,-50%);font-size:13px;min-height:32px}
+.roomPin:active:not(:disabled){transform:translate(-50%,-49%)}
+.roomPin:hover,.roomPin.chosen{background:var(--gold);color:#3a241b;border-color:#563724}
+.pin0{top:81%;left:54%}.pin1{top:23%;left:50%}.pin2{top:66%;left:85%}
+.houseGoals,.nightOptions{display:grid;gap:9px;grid-template-columns:repeat(3,1fr);margin-top:13px}
+.houseGoals>div{display:flex;align-items:center;justify-content:space-between;border-radius:6px;background:#ede5cb;padding:9px 12px;gap:5px}
+.houseGoals .achieved{background:#d4e8ca}
+.houseGoals b{font-family:var(--num);font-size:14px;white-space:nowrap}
+.nightOptions{grid-template-columns:repeat(2,1fr)}
+.nightOptions h3{grid-column:1/-1}
+.nightPick{display:block;padding:10px;text-align:left;border:1px solid #b6986d;background:#fff0cd}
+.nightPick b,.nightPick small{display:block}
+.nightPick small{font-weight:400;margin-top:5px}
+.nightPick:hover:enabled{background:#f5dc99}
+.billPreview{border-left:4px solid #588479;padding:10px 16px;background:#e8efdc;margin:12px 0}
+#content .billPreview p{margin:4px 0}
+.souvenir{background:#fffdf1;padding:10px 10px 14px;box-shadow:0 2px 5px #5b45382b;text-align:center;font-family:var(--serif)}
+.souvenir canvas{margin-bottom:8px}
+@media(max-width:610px){
+ .flatTab{font-size:13px;padding:8px 3px}
+ .flatNav,.flatChoices,.houseGoals,.nightOptions{gap:4px}
+ .houseGoals>div{display:block;text-align:center;padding:6px 2px}
+ .houseGoals small{display:block;font-size:12px}
+ .nightOptions{grid-template-columns:1fr}
+ .roomPin{padding:4px 8px;min-height:25px;font-size:12px}
+ .flat .option{padding:7px 4px;font-size:13px}
+ .flat .housePerson{font-size:14px}
+ .flat .housePerson .secondary{font-size:13px;padding:6px 10px}
+}

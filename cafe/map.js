@@ -69,6 +69,7 @@
     const list=[],layer=$('pins'),landmark=ui.tab==='location'?ui.place:-1
     const live=game.streetScene(ui.w)
     const title=k=>{
+      if(ui.w.life?.house.lease&&game.housing.address(ui.w.life.house.lease)===k)return '合租屋'
       if(k===ui.w.market.live?.site)return '晚风小摊'
       if(k===game.PARK&&live.reading)return '公园夜读'
       if(k===game.SHOP&&live.extra)return '延时营业'
@@ -76,7 +77,8 @@
       if(k===game.HALL&&live.inCourt)return '法庭待审'
       return places[k].name
     }
-    const base=important.filter(id=>id!==landmark)
+    const lease=game.housing.active(ui.w)
+    const base=(lease?[game.housing.address(lease),...important]:important).filter(id=>id!==landmark)
     const custom=landmark>=0?places[landmark]:null
     if(ui.book.playing){
       const k=ui.w.life.place,target=ui.walk.target()
