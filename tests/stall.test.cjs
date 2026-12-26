@@ -1,6 +1,6 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-for(const f of ['people','memory','election','council','justice','market','wishes','house','model','book','dialogue'])require('../cafe/'+f+'.js')
+for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','model','book','dialogue'])require('../cafe/'+f+'.js')
 const g=Bay,c=g.cart,base={site:4,price:12,stock:6,gifts:0}
 const balance=w=>w.p.reduce((sum,p)=>sum+p.cash,0)
 function serve(w,wrong=false){
@@ -183,7 +183,7 @@ test('v0.5 saves get empty stalls without spending a single city minute',()=>{
     x.version=5
   }
   const next=g.decode(JSON.stringify(b))
-  assert.equal(next.version,8)
+  assert.equal(next.version,9)
   assert.deepEqual(next.slots[0].world.week,b.slots[0].world.week)
   assert.deepEqual(next.slots[0].world.market,c.fresh())
   assert.equal(next.slots[0].world.t,b.slots[0].world.t)

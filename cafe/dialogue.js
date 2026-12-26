@@ -3,6 +3,7 @@
   'use strict'
   const {people,places,C,L,A,HELPER,SHOP,day,stamp,clock}=g
   const topics=[
+    ['parcel','听说有失物？',/寄存|失物|调查局|经手人|柜号/],
     ['home','你想找室友吗？',/室友|合租|搭伙|同居|合住/],
     ['cart','你去过晚风小摊吗？',/晚风|小摊|老样子|常点|摊主|暖心餐/],
     ['election','你选谁当代表？',/周报|选举|代表|改票|选谁|投给|当选|竞选/],
@@ -30,6 +31,20 @@
     const p=w.p[i],d=people[i]
     const last=kind=>w.log.findLast(e=>e.ids.includes(i)&&e.kind===kind)
     const answer=(line,source,e)=>({line,source:(e?stamp(e.t)+' · ':'')+source})
+    if(k==='parcel'){
+      const delivery=g.inquiry.pending(w)
+      if(delivery?.owner===i)return answer('听说找到了，我在等人送回来。','亲送委托')
+      const c=w.cases.current
+      if(!c){
+        const r=w.cases.archive.find(row=>row.owner===i||row.group.includes(i))
+        return r?answer('那次的失物已经交还，经过都在调查局的旧案里。','结案回忆'):answer('没听说最近有谁在找东西。','街坊消息')
+      }
+      if(c.owner===i)return answer('我在找'+g.inquiry.belongings[i][0]+'。袋子上印的是'+g.inquiry.stickers[c.seals[c.target]]+'。','失主留言')
+      if(c.source===i)return answer('我是听人说的，没亲眼看见。','转述')
+      const j=c.group.indexOf(i)
+      if(j<0)return answer('我没有经手这批袋子。','没有经手')
+      return c.found&(1<<(c.n+j))?answer(g.inquiry.clue(c,c.n+j),'我的笔录'):answer('我在交接现场。来调查局找我录笔录吧。','亲历交接')
+    }
     if(k==='home'){
       const l=g.housing.active(w)
       if(l?.id===i){

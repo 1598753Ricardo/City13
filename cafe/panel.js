@@ -15,6 +15,7 @@
     const value=e.ids[0]===id?e.change:e.ids[1]===id?e.other:undefined
     const links=showLinks?e.ids.slice(0,3).map(whoLink).join(''):''
     const extra=['loan','promise','wish','rain'].includes(e.kind)?button('readEvent','看现场'+ico('chevron'),e.id,'link'):
+      ['caseStart','caseEnd'].includes(e.kind)?button('bureau','调查局','','link'):
       ['elected','pledge'].includes(e.kind)?button('press','查看周报','','link'):
       e.kind==='repay'?button('slips','查欠条','','link'):['ballot','petition'].includes(e.kind)?button('council','到议事厅','','link'):
       ['claim','case','judgment'].includes(e.kind)?button('court','查阅卷宗','','link'):''
@@ -91,6 +92,7 @@
         <p>${description}执行至第 ${end} 天。共拨款 ${cash(project.cost)}。</p>
         ${button('past','查看表决与执行记录 '+ico('next'),w.civic.past.indexOf(project),'link')}</div>`
     }
+    if(w.cases.current?.place===k||k===4)action+=button('bureau',w.cases.current?'继续调查':'河湾调查局','','secondary wide pad')
     return `<div class="row spread"><h2>${p.name}</h2>${button('allPlaces','全部地点','','link')}</div>
       <p class="fine pad">${types[p.type]} · ${p.about}</p>${action}
       <h3 class="pad">在这里 · ${inside.length}</h3>${here}
@@ -102,7 +104,7 @@
     return `<div class="row spread"><h2>河湾快讯</h2><span class="tag">第 ${day(w.t)} 天</span></div>
       <div class="pad">${metrics([['居民',20],['在岗',w.p.filter(p=>p.action==='上班').length],['晚餐销量',d.meals]])}</div>
       <div class="row pad">${button('finance','账本 '+ico('next'),'','link')+button('council','议事 '+ico('next'),'','link')+button('press','周报 '+ico('next'),'','link')}</div><hr>
-      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge','stall','wishStart','wishDone','wishMiss','visit'].includes(e.kind),null,32,true)}`
+      ${events(w,e=>['policy','shift','loan','repay','promise','wish','rain','talk','miss','player','ballot','petition','meeting','aid','levy','claim','case','judgment','elected','pledge','stall','wishStart','wishDone','wishMiss','visit','caseStart','caseEnd','caseDelivery'].includes(e.kind),null,32,true)}`
   }
   function renderPanel(reset=false){
     if(ui.book.playing)return ui.walk.render(reset)

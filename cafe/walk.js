@@ -184,6 +184,22 @@
       <small>${desc}</small><div class="row">${actions}</div>
       <small>${q.stage==='meet'?'会面截止':'最晚交付'}　${stamp(q.stage==='meet'?q.meet+20:q.until)}</small></article>`
   }
+  function parcel(w){
+    const c=g.inquiry.pending(w)
+    if(!c)return ''
+    const i=c.owner,p=w.p[i],dest=g.inquiry.destination(w),job=c.delivery
+    const fee=g.inquiry.tip(w)
+    let controls=''
+    if(w.life.place!==dest)controls=moveBtn(w,dest,'去'+places[dest].name+' · '+l.duration(w,dest)+' 分','primary')
+    else if(job.taken===null)controls=btn('pickup','从 '+(g.inquiry.pair(c)%c.n+1)+' 号柜取件','','primary')
+    else if(p.trip)controls=btn('wait','等失主到达 · '+(p.trip.finish-w.t)+' 分',p.trip.finish-w.t)
+    else if(!l.openHours(w))controls=btn('wait','等到早上 07:00',(1860-w.t%1440)%1440)
+    else controls=btn('gift','送还 · 交情 +3','','primary')+btn('paid','收下谢礼 ¥'+fee+' · 交情 +1','','secondary',fee?'':'disabled')
+    return `<div class="quest"><div class="row spread"><b>${job.taken===null?'取件':'送还'} · ${who(i)}的${g.inquiry.belongings[i][0]}</b>
+      ${button('bureau','案卷','','link')}</div>
+      <small>${job.taken===null?'先到寄存处领取失物':ui.status(w,i)} · ${stamp(job.due)} 截止</small>
+      <div class="row">${controls}</div></div>`
+  }
   function area(w){
     const a=w.life,k=a.place,p=places[k],here=lives(w,k)
     const id=l.supplies.findIndex(s=>s.place===k),item=l.supplies[id]
@@ -202,6 +218,7 @@
     const text=lease?who(lease.id)+' · 合租第 '+g.housing.night(lease)+' 晚':a.house.debt?'补交欠租 · '+cash(a.house.debt):'找室友 · 合租三晚'
     return `<div class="row spread"><h2>${p.name}</h2>${btn('places','全部地点','','link')}</div>
       ${button('flat-open',ico('place')+text+ico('next'),'','moveIn wide','title="合租屋（R）"')}
+      ${parcel(w)}
       ${lease?`<p class="fine">家在${places[g.housing.address(lease)].name} · 你下次应付 ${cash(g.housing.split(w,lease.plan).mine+a.house.debt)}。${lease.ready?'晚饭已备好。':''}</p>`:''}
       ${a.promise?routeAction(w):a.completed.length===20?'<div class="quest">全城 20 个心愿都已点亮！去心愿册回看故事。</div>':
         '<p class="fine pad">点街坊听心愿，点地图上的房子看路线。行动才会推进时间。</p>'}
@@ -230,6 +247,7 @@
   }
   function nextPlace(w){
     const a=w.life,q=a.promise
+    if(g.inquiry.pending(w))return g.inquiry.destination(w)
     if(!q){
       const lease=g.housing.active(w)
       if(lease&&lease.ready)return g.housing.address(lease)
@@ -331,6 +349,10 @@
     if(key==='bed'&&a.promise?.stage==='meet'&&a.promise.meet<at(day(w.t)+1,6)&&!confirm('这一觉会错过今晚的约定，仍要过夜吗？'))return
     const last=a.diary[0]
     switch(key){
+      case 'pickup':if(!g.inquiry.pickup(w))error='到案发的寄存处才能领取。';break
+      case 'gift':case 'paid':
+        if(!g.inquiry.deliver(w,key==='gift'?'gift':'tip'))error='还没到交付时机，看看失主现在在哪儿。'
+        break
       case 'take':error=l.accept(w,n);break
       case 'borrow':case 'lend':error=l.issue(w,n,key);break
       case 'repay':error=l.repay(w);break

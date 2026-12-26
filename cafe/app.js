@@ -54,6 +54,8 @@
     $('council').classList.toggle('pending',!!w.civic.session)
     $('council').title=w.civic.session?'正在审议 · '+game.issues[w.civic.session.kind].title:'下次议事 · '+stamp(w.civic.next)
     $('court').classList.toggle('pending',!!w.bench.live)
+    $('caseButton').classList.toggle('pending',!!w.cases.current||!!game.inquiry.pending(w))
+    $('caseButton').title=w.cases.current?'在查 · '+game.inquiry.belongings[w.cases.current.owner][0]:'河湾调查局（J）'
     $('court').title=w.bench.live?'等待审理 · '+people[w.bench.live.worker].name:'巡回法庭'
     if(ui.indoor)ui.showShop()
     ui.renderPanel(reset)
@@ -92,7 +94,7 @@
     if(compact())window.scrollTo({top:0})
   }
   function advance(minutes,manual=false){
-    const n=ui.w.story.notes.length,edition=ui.w.week.count
+    const n=ui.w.story.notes.length,edition=ui.w.week.count,pending=ui.w.cases.current
     const before=ui.w.civic.session,previous=ui.w.civic.past.at(0),lawsuit=ui.w.bench.live
     if(manual)hold()
     game.advance(ui.w,minutes)
@@ -105,6 +107,7 @@
     if(!modal.open&&previous!==ui.w.civic.past.at(0))toast('居民已完成投票，去议事厅查看结果。')
     if(!modal.open&&!lawsuit&&ui.w.bench.live)toast('巡回法庭收到新申请，明晚六点前可接手。')
     if(!modal.open&&edition!==ui.w.week.count)toast('河湾周报出刊了 · '+game.election.name(ui.w.week.archive[0].winner)+'当选代表。')
+    if(!modal.open&&pending&&!ui.w.cases.current)toast('寄存委托已到期，调查局旧案里可以回看经过。')
   }
   function restore(){
     hold();changeView(false)
@@ -133,6 +136,10 @@
   }
   function dispatch(action,value=''){
     const b=ui.book,w=ui.w,n=+value
+    if(action==='bureau'){
+      hold();persist();render();ui.bureau.start();return
+    }
+    if(action.startsWith('case-')){ui.bureau.act(action.slice(5),value);return}
     if(action.startsWith('flat-')){
       if(!b.playing)dispatch('life-start')
       if(w.life)ui.flat.act(action.slice(5),value)
@@ -423,6 +430,7 @@
     if(e.code==='KeyT')dispatch('agenda')
     if(e.code==='KeyC')dispatch(ui.indoor?'leave':'enter')
     if(e.code==='KeyM')dispatch('market')
+    if(e.code==='KeyJ')dispatch('bureau')
     if(e.key==='Escape'&&ui.indoor)dispatch('leave')
   })
   document.addEventListener('visibilitychange',visibility)

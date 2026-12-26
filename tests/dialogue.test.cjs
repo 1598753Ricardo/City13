@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-for(const f of ['people','memory','election','council','justice','market','wishes','house','model','book','dialogue'])require('../cafe/'+f+'.js')
+for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','model','book','dialogue'])require('../cafe/'+f+'.js')
 const g = globalThis.Bay
 test('all 20 people have a response on each topic, with no changes to the simulation',()=>{
   const w = g.create()

@@ -9,6 +9,11 @@
       if(end>w.t)entries.push({key,t,end,title,why,action})
     }
     const a=w.life,q=a?.promise,n=a?.loan
+    const item=w.cases.current
+    const delivery=g.inquiry.pending(w)
+    if(delivery)add('delivery',delivery.ended,delivery.delivery.due,'亲送失物','找到'+people[delivery.owner].name+'，到期由邮局接手。','bureau')
+    if(item)add('bureau',item.started,item.deadline,'调查 · '+g.inquiry.belongings[item.owner][0],
+      '登记簿结转前找出经手人和柜号，超时会转给值班员。','bureau')
     const lease=g.housing.active(w)
     if(lease){
       const deadline=g.housing.nextDue(lease)

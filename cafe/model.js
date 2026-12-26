@@ -80,7 +80,7 @@
     game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:8,life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
+    const w={version:9,cases:game.inquiry.empty(),life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
       p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
@@ -256,6 +256,7 @@
       if(w.life)game.life.tick(w)
       if(game.housing.active(w))game.housing.tick(w)
       game.election.closePoll(w)
+      if(w.cases.current||w.cases.archive[0]?.delivery?.finished===null)game.inquiry.tick(w)
     }
     return w
   }

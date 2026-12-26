@@ -69,6 +69,7 @@
     const list=[],layer=$('pins'),landmark=ui.tab==='location'?ui.place:-1
     const live=game.streetScene(ui.w)
     const title=k=>{
+      if(k===ui.w.cases.current?.place)return '调查现场'
       if(ui.w.life?.house.lease&&game.housing.address(ui.w.life.house.lease)===k)return '合租屋'
       if(k===ui.w.market.live?.site)return '晚风小摊'
       if(k===game.PARK&&live.reading)return '公园夜读'
