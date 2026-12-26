@@ -385,6 +385,7 @@
     if(!b||!integer(b.serial,0,10000000)||!integer(b.solved,0,b.serial)||!integer(b.perfect,0,b.solved)||
        !integer(b.stars,b.solved,b.solved*3)||!Array.isArray(b.archive)||b.archive.length!==Math.min(10,b.serial-Number(!!b.current)))return false
     function record(c,live,num){
+      if(c?.broadcast!==undefined&&(live||c.outcome!=='solved'||c.broadcast!==true))return false
       if(!c||c.serial!==num||![3,4].includes(c.n)||!place(c.place)||!allowed(c.place)||!place(c.heardAt)||c.place===c.heardAt||
         !integer(c.started,500,w.t)||c.started%5||c.deadline!==c.started+(c.n===3?105:130))return false
       const n=c.n,within=i=>integer(i,0,n-1),set=(a,fn)=>Array.isArray(a)&&a.length===n&&a.every(fn)&&new Set(a).size===n

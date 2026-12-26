@@ -180,6 +180,7 @@
       <p class="reveal">${sticker(c,c.target)}${seal(c,c.target)}　${resident(c,actual)} 经手　→　${c.bins[actual]+1} 号柜</p>
       ${c.fault!=null?`<p class="dispute">${resident(c,c.fault)}记错了。核对底联后，实际经手的是${seal(c,c.tags[c.fault])}，登记在 ${c.bins[c.fault]+1} 号柜。</p>`:''}
       <p>${names(c.source)}当时在${places[c.heardAt].name}。关于${resident(c,c.claim)}的转述${truth?'属实':'有误'}。${verified?'你核对了来源，街坊已收到核查结果。':''}</p>
+      ${solved&&g.airwaves.eligibleCase(ui.w,c)&&!ui.w.air.current?button('radio',ico('radio')+' 去电台追踪这条转述',c.serial,'secondary wide'):''}
       ${waiting?`<div class="statement"><b>亲送委托 · ${stamp(c.delivery.due)} 前</b>
       <p>${c.delivery.taken===null?'先到'+places[c.place].name+'取件，再':'已经取件，'}找到${names(c.owner)}。当面送还可选领取谢礼或多一点交情。完成这一单后可以再接案。</p>
       <div class="row spread">${action('post','改由邮局送回','','link')}${action('walk',ui.w.life?'去街区送件':'领房卡去送件','','primary')}</div></div>`:

@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','model','book','dialogue'])require('../cafe/'+f+'.js')
+for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','rumor','model','book','dialogue'])require('../cafe/'+f+'.js')
 const g=globalThis.Bay,at=g.at
 function until(w,t){return g.advance(w,t-w.t)}
 function disclose(w){for(const key of ['contract','bank','punch'])g.submit(w,key)}

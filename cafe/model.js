@@ -80,7 +80,7 @@
     game.prepare(w)
   }
   function create(seed=1313) {
-    const w={version:9,cases:game.inquiry.empty(),life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
+    const w={version:10,air:game.airwaves.state(),cases:game.inquiry.empty(),life:null,t:340,seed,seq:0,policy:{close:20,rent:26,voucher:0},treasury:360,shower:0,week:game.election.newWeek(340),market:game.cart.fresh(),
       p:[],story:game.story(),log:[],days:[],civic:game.makeCouncil(340),bench:game.makeBench(340)}
     for(const def of people){
       const {i,home,trait}=def
@@ -133,6 +133,9 @@
     }else if(memory&&m>=memory.close*60){
       dest=STORE
       why=`还记得${game.stamp(memory.time)} 看到的门牌，${memory.close} 点打烊，今天直接买饭团。`
+    }else if(w.air.current&&game.airwaves.forego(w,p)){
+      dest=STORE
+      why='听说晨光套餐涨到 32 元，超出今晚的预算，先去买饭团。'
     }else why=`扣掉 ${price} 元餐费还能留够房租和备用金，去晨光吃份热的。`
     record(w,'plan',[p.i],`${people[p.i].name}想去${places[dest].name}。`,why,{place:dest,detour:affordable&&dest===STORE})
     if(dest===p.at)eat(w,p,m)
@@ -257,6 +260,7 @@
       if(game.housing.active(w))game.housing.tick(w)
       game.election.closePoll(w)
       if(w.cases.current||w.cases.archive[0]?.delivery?.finished===null)game.inquiry.tick(w)
+      if(w.air.current)game.airwaves.tick(w)
     }
     return w
   }

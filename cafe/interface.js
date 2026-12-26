@@ -1,6 +1,7 @@
 (function(game) {
   'use strict'
   const icons={
+    radio:'M3 9h18v12H3zM3 9l15-6M14 15a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 13h5m-5 4h5',
     lens:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6M7 9q0-2 3-2',
     scales:'M12 3v17M7 21h10M3 7l9-2 9 2M5 7l-4 8h8L5 7m14 0-4 8h8l-4-8M1 15q4 5 8 0m6 0q4 5 8 0',
     hall:'M2 8l10-5 10 5H2zm1 13h18M5 18h14M6 11v5m6-5v5m6-5v5',

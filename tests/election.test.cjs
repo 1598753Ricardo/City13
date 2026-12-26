@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-for (const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','model','book','dialogue']) require('../cafe/'+f+'.js')
+for (const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','rumor','model','book','dialogue']) require('../cafe/'+f+'.js')
 const g = globalThis.Bay
 const {at,day,election} = g
 const until=(w,t)=>g.advance(w,t-w.t)

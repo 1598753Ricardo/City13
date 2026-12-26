@@ -100,6 +100,10 @@
     if(d.trait==='热心')weigh(2,'街坊开口，我愿意帮一次')
     if(d.trait==='谨慎'||d.trait==='节俭')weigh(-1,'希望金库多留一点钱')
     if(m.option===1&&d.trait==='谨慎')weigh(2,'先小规模试试我能接受')
+    if(w.air.current&&g.airwaves.concerned(w,m,p.i)){
+      const tight=p.cash-8<g.housing.rent(w,p.i)+p.reserve
+      weigh(tight?-5:-2,tight?'听说还得交 8 元，怕明天交租的钱不够':'还没弄清是不是真要另交 8 元')
+    }
     if(plan.cost>w.treasury)weigh(-12,'现有预算不够')
     else if(plan.cost*3>w.treasury)weigh(-2,'一次要用掉金库三分之一以上')
     else if(plan.cost*5>w.treasury)weigh(-1,'这笔开支不小')

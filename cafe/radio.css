@@ -1,0 +1,117 @@
+/* The hotline and time-shifted message graph. */
+#airButton{color:#ffe7b0;font-size:14px}
+#airButton.live{background:#ffdb8c;color:var(--pine)}
+#modal:has(.radio){width:min(1100px,96vw);max-height:95dvh}
+#modal:has(.radio)>header{padding:11px 21px;background:#2c2939;color:#ffebba;border-bottom:3px solid #d97e40}
+#modal:has(.radio)>header h2{font-size:20px}
+#modal:has(.radio) #dismiss{background:#ffffff1b;color:inherit}
+#content:has(.radio){padding:0}
+.radio{color:#2e3836;font-size:15px}
+.radio button{font-size:14px}
+.radio .primary{background:#a23e22;box-shadow:0 2px 0 #6f351e}
+.radio .primary:hover:not(:disabled){background:#893119}
+.studioStart,.switchboard{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(333px,1fr)}
+.studioStart>section:first-child{background:#302b37;color:#fff3d4}
+#studioArt{display:block;width:100%;height:auto}
+.broadcastIntro{padding:24px 27px;max-width:810px;margin:auto}
+.broadcastIntro h2{font:800 clamp(20px,2.2vw,28px)/1.4 var(--serif)}
+.broadcastIntro small{display:block;margin-bottom:6px;color:#ffc472}
+.broadcastIntro .listing{text-align:left}
+.broadcastIntro .listing small{color:#6e5540}
+.airControls{background:#f1e5cb;padding:20px}
+.airControls h3{color:#3e352d}
+.hotline,.callCard{border-radius:8px;border:1px solid #d5bd96;background:#fffaed;padding:14px;margin:12px 0}
+.hotline p,.callCard p{font-size:14px}
+.hotline button{margin-top:7px}
+.onAir{padding:13px 22px;border-bottom:1px solid #d4c09d;background:#f8eece}
+.onAir .row+ .row{font-size:14px;margin-top:4px}
+.onAir .row:first-child b{font:800 19px var(--serif)}
+.onAir .row:first-child span{font-size:14px;font-weight:600;color:#803d27}
+.waveBody{padding:16px}
+.waveHead,.waveLegend,.recording,.airSpeed{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.waveHead{padding:0 6px 10px;font-size:14px;font-weight:bold}
+.waveHead span:last-child{color:#934023}
+.signalMap{position:relative;width:100%;aspect-ratio:632/375;background-color:#162e33;border:3px solid #12282b;
+  background-image:linear-gradient(90deg,#9df5ce0a 1px,transparent 1px),linear-gradient(#9df5ce0a 1px,transparent 1px);
+  background-size:18px 18px;border-radius:10px}
+.signalMap>svg{width:100%;height:100%}
+.signalMap path{fill:none;stroke-width:2.3;opacity:.64}
+.signalMap path.story{stroke:#ffae63;stroke-dasharray:6 4}
+.signalMap path.proof{stroke:#43d7be}
+.signalMap path.hot{stroke-width:3.6;opacity:1}
+.radio .signal{position:absolute;display:flex;flex-direction:column;gap:1px;padding:3px 7px;min-height:0;border:2px solid transparent;border-radius:7px;
+  background:#162e33;transform:translate(-50%,-50%);color:#a8c2bc;font-size:13px;white-space:nowrap}
+.signal:active:not(:disabled){transform:translate(-50%,-50%)}
+.signal .avatar{width:36px;height:36px;filter:saturate(.34) brightness(.8);border-radius:5px}
+.signal.heard .avatar,.signal.known .avatar,.signal:hover .avatar{filter:none}
+.signal em{display:grid;place-items:center;position:absolute;right:-6px;top:-3px;background:currentColor;border-radius:50%;width:18px;height:18px;font-size:13px;font-weight:900;font-style:normal}
+.signal.heard{color:#ffce88}
+.signal.heard em{background:#ffb76f;color:#522819}
+.signal.known{color:#51e0c8}
+.signal.known em{background:#51e0c8;color:#153f39}
+.signal.target{border:2px dashed #ffdc83}
+.radio .signal:hover,.radio .signal[aria-pressed=true]{background:#335958;box-shadow:0 0 0 2px #fef0b2;color:white}
+.waveLegend{justify-content:center;font-size:12px;color:#495655;padding:8px 0}
+.waveLegend span:first-child{color:#9b4725}
+.waveLegend span:nth-child(2){color:#0f634f}
+.recording b{font-size:13px;white-space:nowrap}
+.recording input{min-height:24px;flex:1;accent-color:var(--accent);padding:0}
+.recording button{min-width:36px}
+.listener{border-left:3px solid #547767;background:#e6e9d1;padding:10px 12px;margin-top:7px;font-size:13px;line-height:1.7}
+.listener .row{font-size:15px}
+.routeLine{margin-top:4px}
+.airChoices{display:grid;gap:8px}
+.airVenues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(268px,100%),1fr));gap:9px;margin:12px 0}
+.airVenue{display:block;text-align:left;background:#fff9e8;border:1px solid #d6c5ab;padding:10px}
+.airVenue:hover{background:#ffebb8}
+.airVenue span,.airVenue small{display:block;margin-top:6px;white-space:normal;line-height:1.6}
+.airVenue span{color:#914024}
+.radio .airVenue small{color:#345753}
+.airOption{justify-content:flex-start;text-align:left;border:1px solid #cdaf82;background:#fff6df}
+.airOption:hover{background:#ffebb2}
+.airOption span{flex:1}
+.airOption em{font-style:normal;color:#9a411e}
+.airOption small,.callCard small,.broadcastIntro .listing b{display:block}
+.radioNote{padding:10px 12px;background:#fbe1a7;color:#64381b;margin:0 0 12px;border-radius:7px;font-size:14px}
+.voteDiff{margin:10px 0 0;background:#f7f0d8;color:#713917;font-size:14px;padding:8px}
+.voteDiff button{display:block;min-height:28px;padding:4px}
+.tokens{background:#325e54;color:#fff1d7;padding:3px 10px;border-radius:7px}
+.dispatchBox{border-top:1px dashed #b3966d;padding-top:10px;margin-top:10px;font-size:14px}
+.dispatchBox select{width:100%;margin-bottom:7px}
+.radioStars{color:#944317;font-size:21px}
+.airSpeed{flex-wrap:wrap;justify-content:center;padding:13px;background:#f5edda;border-top:1px solid #dcccb1;font-size:14px}
+.waveBranch{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:9px 18px;background:#e6eddd;border-top:1px solid #c1cbba;font-size:14px}
+.waveBranch small{flex:1 1 160px;line-height:1.5}
+.listenerCompare{padding-top:7px;border-top:1px dashed #9daba2;margin-top:7px}
+.impact th,.impact td{font-size:13px;padding:7px 3px;white-space:normal;overflow-wrap:anywhere}
+.impact th:first-child{width:33%}
+.impact td:last-child{color:var(--accent);font-weight:bold}
+@media(max-width:1100px){#airButton span{display:none}}
+@media(max-width:960px){
+  .waveBody,.airControls{padding:12px}
+  .studioStart,.switchboard{grid-template-columns:minmax(0,1.4fr) minmax(290px,1fr)}
+  .signal .avatar{width:28px;height:28px}
+  .radio .signal{font-size:12px;padding:2px 4px}
+}
+@media(max-width:760px){
+  .studioStart,.switchboard{display:block}
+  .broadcastIntro{padding:16px}
+  .onAir{padding:10px 14px}
+  .onAir .row:first-child b{font-size:17px}
+  .onAir .row:first-child span{font-size:13px}
+  .airSpeed{padding:10px 6px;gap:6px}
+  .airSpeed span{width:100%;text-align:center;font-size:13px}
+  .airSpeed button{padding:6px 8px;font-size:13px}
+  .radio .signal{padding:2px 5px}
+  .signalMap{min-height:250px}
+}
+@media(max-width:430px){
+  .signal .avatar{width:24px;height:24px}
+  .radio .signal{font-size:11px;padding:2px 3px}
+  .signal em{width:14px;height:14px;font-size:10px}
+  .waveHead,.waveLegend,.recording{gap:4px;font-size:12px}
+  .waveLegend{font-size:11px}
+  .waveBody{padding:8px}
+  .mast .utility button{padding:6px}
+}
+@media(max-width:350px){.mast .utility button{padding:4px}.logo{gap:4px}.logo img{width:25px}.mast .utility svg{width:17px}}

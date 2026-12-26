@@ -3,6 +3,7 @@
   'use strict'
   const {people,places,C,L,A,HELPER,SHOP,day,stamp,clock}=g
   const topics=[
+    ['radio','听到街坊的消息了吗？',/风声|传闻|转述|电台|涨价|澄清/],
     ['parcel','听说有失物？',/寄存|失物|调查局|经手人|柜号/],
     ['home','你想找室友吗？',/室友|合租|搭伙|同居|合住/],
     ['cart','你去过晚风小摊吗？',/晚风|小摊|老样子|常点|摊主|暖心餐/],
@@ -31,6 +32,7 @@
     const p=w.p[i],d=people[i]
     const last=kind=>w.log.findLast(e=>e.ids.includes(i)&&e.kind===kind)
     const answer=(line,source,e)=>({line,source:(e?stamp(e.t)+' · ':'')+source})
+    if(k==='radio')return g.airwaves.recall(w,i)
     if(k==='parcel'){
       const delivery=g.inquiry.pending(w)
       if(delivery?.owner===i)return answer('听说找到了，我在等人送回来。','亲送委托')

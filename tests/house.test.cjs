@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','model','book','dialogue'])require('../cafe/'+f+'.js')
+for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','rumor','model','book','dialogue'])require('../cafe/'+f+'.js')
 const g=globalThis.Bay,l=g.life,h=g.housing
 const ok=x=>assert.equal(x,'')
 function resident(id=4,origin=2){
@@ -203,7 +203,7 @@ test('copied, migrated, resumed and rewound households stay independent and reje
     delete y.life.house
   }
   const latest=g.decode(JSON.stringify(b))
-  assert.equal(latest.version,9)
+  assert.equal(latest.version,10)
   assert.equal(latest.slots[0].world.life.cash,b.slots[0].world.life.cash)
   assert.deepEqual(latest.slots[0].world.life.house,h.fresh())
 })

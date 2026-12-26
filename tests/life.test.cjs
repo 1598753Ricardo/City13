@@ -1,5 +1,5 @@
 const test=require('node:test')
-for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','model','book','dialogue'])require('../cafe/'+f+'.js')
+for(const f of ['people','memory','election','council','justice','market','wishes','house','inquiry','rumor','model','book','dialogue'])require('../cafe/'+f+'.js')
 const g=Bay,l=g.life
 const assert=require('node:assert/strict')
 function doRun(w,i,choice,paired=true) {
@@ -179,7 +179,7 @@ test('old saves upgrade cleanly; invalid identities, forged appointments and cor
  book.version=6
  for(const w of [book.slots[0].world,book.slots[0].mark]){w.version=6;delete w.life}
  const upgraded=g.decode(JSON.stringify(book))
- assert.equal(upgraded.version,9)
+ assert.equal(upgraded.version,10)
  assert.equal(upgraded.slots[0].world.life,null)
  const slot=upgraded.slots[0]
  slot.world=route();upgraded.playing=true;upgraded.paused=true

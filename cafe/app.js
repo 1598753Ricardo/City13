@@ -55,6 +55,8 @@
     $('council').title=w.civic.session?'正在审议 · '+game.issues[w.civic.session.kind].title:'下次议事 · '+stamp(w.civic.next)
     $('court').classList.toggle('pending',!!w.bench.live)
     $('caseButton').classList.toggle('pending',!!w.cases.current||!!game.inquiry.pending(w))
+    $('airButton').classList.toggle('live',!!w.air.current)
+    $('airButton').title=w.air.current?'正在追踪 · '+game.airwaves.subject(w.air.current):'河湾电台（F）'
     $('caseButton').title=w.cases.current?'在查 · '+game.inquiry.belongings[w.cases.current.owner][0]:'河湾调查局（J）'
     $('court').title=w.bench.live?'等待审理 · '+people[w.bench.live.worker].name:'巡回法庭'
     if(ui.indoor)ui.showShop()
@@ -136,6 +138,10 @@
   }
   function dispatch(action,value=''){
     const b=ui.book,w=ui.w,n=+value
+    if(action==='radio'){
+      hold();persist();render();ui.radio.start(n);return
+    }
+    if(action.startsWith('wave-')){ui.radio.act(action.slice(5),value);return}
     if(action==='bureau'){
       hold();persist();render();ui.bureau.start();return
     }
@@ -431,6 +437,7 @@
     if(e.code==='KeyC')dispatch(ui.indoor?'leave':'enter')
     if(e.code==='KeyM')dispatch('market')
     if(e.code==='KeyJ')dispatch('bureau')
+    if(e.code==='KeyF')dispatch('radio')
     if(e.key==='Escape'&&ui.indoor)dispatch('leave')
   })
   document.addEventListener('visibilitychange',visibility)

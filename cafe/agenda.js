@@ -10,6 +10,8 @@
     }
     const a=w.life,q=a?.promise,n=a?.loan
     const item=w.cases.current
+    const wave=w.air.current
+    if(wave)add('radio',wave.at,wave.end,'河湾电台 · '+g.airwaves.subject(wave),'追溯口信、联系街坊，或在公共场所贴出核实结果。','radio')
     const delivery=g.inquiry.pending(w)
     if(delivery)add('delivery',delivery.ended,delivery.delivery.due,'亲送失物','找到'+people[delivery.owner].name+'，到期由邮局接手。','bureau')
     if(item)add('bureau',item.started,item.deadline,'调查 · '+g.inquiry.belongings[item.owner][0],
